@@ -940,6 +940,13 @@ The Syncfusion ListBox is a high-performance dropdown list replacement with adva
 - Event handling and item manipulation
 - Real-world dual ListBox patterns
 
+#### Virtualization
+📄 **Read:** [references/listbox-virtualization.md](references/listbox-virtualization.md)
+- `[enableVirtualization]="true"` with a fixed `height` for large datasets
+- Module injection with `ListBoxComponent.Inject(VirtualScroll)` before the component is created
+- Virtualization with checkbox selection and filtering
+- Programmatic add/remove/select with virtualization on
+
 #### Customization and Styling
 📄 **Read:** [references/listbox-customization.md](references/listbox-customization.md)
 - Icons and iconCss field mapping
@@ -1123,6 +1130,7 @@ get filteredItems() {
 
 #### Appearance
 - **`height`**: Height of the ListBox
+- **`enableVirtualization`**: Render only visible items for large lists. Needs a fixed `height` and `ListBoxComponent.Inject(VirtualScroll)`
 - **`sortOrder`**: `'None' | 'Ascending' | 'Descending'`
 - **`enabled`**: Enable/disable component
 - **`enableRtl`**: Right-to-left rendering
@@ -1470,6 +1478,7 @@ A multi-value selection dropdown (`ejs-multiselect`) supporting four visual mode
 - `groupTemplate` — custom group header content
 - `headerTemplate` / `footerTemplate` — popup top/bottom
 - `noRecordsTemplate` / `actionFailureTemplate`
+- `summaryTagTemplate` + `summaryTagCount` — compact bulk-selection summary (CheckBox mode only)
 
 #### Grouping & Cascading
 📄 **Read:** [references/multiselect-grouping-and-items.md](references/multiselect-grouping-and-items.md)
@@ -1618,6 +1627,8 @@ public skillsControl = new FormControl([1, 3]); // pre-selected IDs
 | `allowFiltering` | `boolean` | Enables search within the dropdown |
 | `filterType` | `string` | `startsWith`, `contains`, `endsWith` |
 | `showSelectAll` | `boolean` | Shows Select All in CheckBox mode |
+| `summaryTagCount` | `number` | Threshold above which `summaryTagTemplate` replaces individual chips (CheckBox mode only) |
+| `summaryTagTemplate` | `string` | Compact summary text for bulk selection with `${selectedCount}` / `${totalCount}` tokens (CheckBox mode only) |
 | `maximumSelectionLength` | `number` | Caps the number of selectable items |
 | `allowCustomValue` | `boolean` | Lets users add values not in the list |
 | `enableVirtualization` | `boolean` | Optimizes rendering for large lists |

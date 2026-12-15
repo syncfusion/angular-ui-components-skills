@@ -250,6 +250,127 @@ Override the default "No records found" message and the error state display:
 
 ---
 
+## Summary Tag Template
+
+The Summary Tag Template displays selected items as a formatted summary text in the input field instead of listing all selections individually. This is especially useful in `CheckBox` mode when working with large datasets and using the SelectAll option, as it significantly improves performance.
+
+### Property Defaults
+
+| Property | Type | Default | Purpose |
+|---|---|---|---|
+| `summaryTagCount` | `number` | `0` | Threshold that triggers summary template display |
+| `summaryTagTemplate` | `string` | `'${selectedCount} items selected'` | Customizable string template for displaying selected items in the input field |
+
+### Placeholder Tokens
+
+The following `${ ... }` tokens can be used inside the `summaryTagTemplate` string:
+
+| Token | Description |
+|---|---|
+| `${selectedCount}` | Total count of currently selected items |
+| `${totalCount}` | Total number of items in the data source |
+
+### Basic Summary Tag Template
+
+Configure `summaryTagCount` and `summaryTagTemplate` as plain string inputs on the MultiSelect — the template engine replaces the `${selectedCount}` / `${totalCount}` tokens automatically:
+
+```typescript
+import { Component, OnInit } from '@angular/core';
+import { MultiSelectModule } from '@syncfusion/ej2-angular-dropdowns';
+
+interface Employee {
+  id: number;
+  name: string;
+}
+
+@Component({
+  standalone: true,
+  imports: [MultiSelectModule],
+  template: `
+    <ejs-multiselect
+      id="mtselement"
+      [dataSource]="employees"
+      [fields]="fields"
+      mode="CheckBox"
+      [showSelectAll]="true"
+      [summaryTagCount]="2"
+      summaryTagTemplate="${selectedCount} of ${totalCount} items selected"
+      placeholder="Select employees">
+    </ejs-multiselect>
+  `
+})
+export class AppComponent implements OnInit {
+  public employees: Employee[] = [];
+  public fields = { text: 'name', value: 'id' };
+
+  ngOnInit(): void {
+    this.employees = [
+      { id: 1, name: 'Alice Johnson' },
+      { id: 2, name: 'Bob Smith'     },
+      { id: 3, name: 'Charlie Brown' },
+      { id: 4, name: 'Diana Prince'  }
+    ];
+  }
+}
+```
+
+### Custom Formatted Summary with `ng-template`
+
+Anchor a richer summary using `ng-template` referenced via the `#summaryTagTemplate` variable — pass a static placeholder string the same way as the basic example. For richer layouts, render an `ng-template` that lets you combine HTML with the token-based text:
+
+```typescript
+@Component({
+  standalone: true,
+  imports: [MultiSelectModule],
+  template: `
+    <ejs-multiselect
+      [dataSource]="employees"
+      [fields]="fields"
+      mode="CheckBox"
+      [showSelectAll]="true"
+      [summaryTagCount]="3"
+      summaryTagTemplate="\${selectedCount} / \${totalCount} employees selected"
+      placeholder="Select employees">
+      <ng-template #summaryTagTemplate let-summary>
+        <div class="summary-wrapper">
+          <span class="summary-count">{{ summary.selectedCount }}</span>
+          <span class="summary-divider">/</span>
+          <span class="summary-total">{{ summary.totalCount }}</span>
+          <span class="summary-label">employees selected</span>
+        </div>
+      </ng-template>
+    </ejs-multiselect>
+  `,
+  styles: [`
+    .summary-wrapper { display: inline-flex; align-items: center; gap: 4px;
+                      padding: 4px 10px; background: #e3f2fd; border-radius: 14px;
+                      font-size: 0.9rem; }
+    .summary-count   { font-weight: 600; color: #1565c0; }
+    .summary-divider { color: #90a4ae; }
+    .summary-total   { color: #546e7a; }
+    .summary-label   { color: #455a64; margin-left: 4px; }
+  `]
+})
+export class AppComponent {
+  public employees = [
+    { id: 1, name: 'Alice Johnson' },
+    { id: 2, name: 'Bob Smith'     },
+    { id: 3, name: 'Charlie Brown' }
+  ];
+  public fields = { text: 'name', value: 'id' };
+}
+```
+
+### Default Behavior (No Template Provided)
+
+When `summaryTagTemplate` is not provided, the component falls back to the built-in placeholder `'${selectedCount} items selected'`. Combined with the default `summaryTagCount: 0`, the summary text is rendered as soon as at least one item is selected. Provide both properties when you want to suppress the default format, change the threshold, or render the `${totalCount}` token.
+
+### Limitations
+
+> **Note:** Summary Tag Template only works in `CheckBox` mode because it has a built-in SelectAll option for bulk selection, which is what triggers the need for performance optimization. Other modes (`Default`, `Box`, `Delimiter`) don't support SelectAll and use different display formats, making template-based formatting unnecessary.
+
+---
+
 ## Template Context and Data Binding
 
 - Templates receive the **full data object** as their implicit context variable (`let-data`)

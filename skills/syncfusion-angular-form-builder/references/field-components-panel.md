@@ -48,6 +48,8 @@ The fields tab is organized into these categories:
 | Color Picker | `colorPicker` | Hidden |
 | Rich Text Editor | `richTextEditor` | Hidden |
 | Data Grid | `dataGrid` | Hidden |
+| Matrix | `matrix` | Not specified |
+| Dynamic Panel | `dynamicPanel` | Not specified |
 
 ### Layout
 
@@ -60,7 +62,7 @@ The fields tab is organized into these categories:
 | Card | `card` |
 | HTML | `staticHtml` |
 
-Layout components are stored in the `layout[]` array and do not appear as field properties.
+Layout components are stored in the `layout[]` array and do not appear as field properties. Wizard pages are added with the design toolbar and represented by `page` nodes in `layout`; see [Interactive Design Features](interactive-design-features.md). Matrix is configured as a field. Dynamic Panel is a repeatable field group with its property definition in `properties` and child field references in its `layout` node; see [Matrix and Dynamic Panel](matrix-and-dynamic-panel.md).
 
 ## Templates tab
 

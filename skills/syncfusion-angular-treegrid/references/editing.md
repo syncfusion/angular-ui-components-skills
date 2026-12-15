@@ -237,6 +237,32 @@ public editSettings = {
 };
 ```
 
+### Batch Editing in a Tree
+
+Batch mode stages adds and deletes until the user confirms. In a tree, the TreeGrid places a staged row using the selected row and `newRowPosition`.
+
+```typescript
+public editSettings = {
+  mode: 'Batch',
+  allowAdding: true,
+  allowDeleting: true,
+  newRowPosition: 'Child'   // 'Above', 'Below', 'Child' or 'Bottom'
+};
+```
+
+- **Add as child:** with `newRowPosition: 'Child'` and a selected row, the new record goes under the selected row. The selected row shows an expand icon after the save.
+- **Add below:** with `'Below'`, the new row follows the selected row and its expanded descendants.
+- **Delete a parent:** the parent and all of its descendants are staged for deletion together. Confirming the batch removes them from the data source.
+- **Cancel:** removes staged added rows, and puts staged deleted rows back into their parent's child list.
+- **Bottom adds:** the TreeGrid defers `'Bottom'` adds to the inner grid. The spec does not confirm their hierarchy metadata.
+
+Read the staged changes with `getBatchChanges()` before the user confirms the batch:
+
+```typescript
+const changes = this.treegrid.getBatchChanges();
+console.log(changes['addedRecords'].length, changes['deletedRecords'].length);
+```
+
 ## Configure Editing
 
 ### Enable CRUD Operations

@@ -142,6 +142,9 @@ export class GridComponent {
 | `Selection` | `@syncfusion/ej2-angular-grids` | Row/cell selection | `[allowSelection]="true"` |
 | `Aggregate` | `@syncfusion/ej2-angular-grids` | Summary aggregates | Aggregate components |
 | `Search` | `@syncfusion/ej2-angular-grids` | Global search | Search toolbar item |
+| `AdvancedFilter` | `@syncfusion/ej2-angular-grids` | Query Builder filtering (`AdvancedFilterService`) | `[allowAdvancedFiltering]="true"`, see [advanced-filtering.md](advanced-filtering.md) |
+| `LazyLoadGroup` | `@syncfusion/ej2-angular-grids` | Lazy load grouping (`LazyLoadGroupService`) | `[groupSettings]="{ enableLazyLoading: true }"` |
+| `Formula` | `@syncfusion/ej2-angular-grids` | Spreadsheet formulas (`FormulaService`) | `[allowFormula]="true"` on a column, see [formula.md](formula.md) |
 
 ### UI & Interaction Modules
 
@@ -151,6 +154,9 @@ export class GridComponent {
 | `Edit` | `@syncfusion/ej2-angular-grids` | Row editing | `[editSettings]="{...}"` |
 | `ContextMenu` | `@syncfusion/ej2-angular-grids` | Right-click context menu | `[contextMenuItems]="[...]"` |
 | `Clipboard` | `@syncfusion/ej2-angular-grids` | Copy/paste operations | Copy/paste functionality |
+| `SideBar` | `@syncfusion/ej2-angular-grids` | Tool panel (`SideBarService`) | `[enableToolPanel]="true"`, see [tool-panel.md](tool-panel.md) |
+| `RowDD` | `@syncfusion/ej2-angular-grids` | Row drag and drop (`RowDDService`) | `[allowRowDragAndDrop]="true"`, see [row-drag-and-drop.md](row-drag-and-drop.md) |
+| `ColumnChooser` | `@syncfusion/ej2-angular-grids` | Column chooser (`ColumnChooserService`) | `[showColumnChooser]="true"`, see [column-chooser.md](column-chooser.md) |
 
 ### Display & Layout Modules
 

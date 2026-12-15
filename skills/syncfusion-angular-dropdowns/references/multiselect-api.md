@@ -617,6 +617,30 @@ Specifies the `sortOrder` to sort the data source. Options:
 
 ---
 
+### summaryTagCount
+**Type:** `number`  
+**Default:** `0`
+
+Threshold that triggers summary template display. When the number of selected items in `CheckBox` mode exceeds this value, the `summaryTagTemplate` is rendered instead of individual chips.
+
+```html
+<ejs-multiselect summaryTagCount="3"></ejs-multiselect>
+```
+
+---
+
+### summaryTagTemplate
+**Type:** `string`  
+**Default:** `'${selectedCount} items selected'`
+
+Customizable string template for displaying selected items in the input field when the selected count exceeds `summaryTagCount`. Supports `${selectedCount}` and `${totalCount}` placeholder tokens. Only effective in `CheckBox` mode.
+
+```html
+<ejs-multiselect summaryTagTemplate="${selectedCount} of ${totalCount} selected"></ejs-multiselect>
+```
+
+---
+
 ### text
 **Type:** `string | null`  
 **Default:** `null`

@@ -29,83 +29,81 @@ Syncfusion Grid provides built-in responsive features for mobile and desktop dev
 
 ## Adaptive Grid
 
+See [adaptive.md](adaptive.md) for the full adaptive UI reference. This section summarizes the settings that affect responsive layout.
+
 ### Enable Adaptive UI
+
+`enableAdaptiveUI` renders the filter, sort, column chooser and edit dialogs full-screen on small screens. Add the `e-bigger` class to a parent element for the touch-friendly size.
 
 ```typescript
 import { Component } from '@angular/core';
-import { FilterService, SortService, EditService, ToolbarService } from '@syncfusion/ej2-angular-grids';
+import { GridModule, FilterService, SortService, EditService, ToolbarService, PageService } from '@syncfusion/ej2-angular-grids';
 
 @Component({
+  imports: [GridModule],
+  providers: [FilterService, SortService, EditService, ToolbarService, PageService],
+  standalone: true,
   selector: 'app-grid',
   template: `
-    <ejs-grid [dataSource]="data"
-              [enableAdaptiveUI]="true"
-              [allowFiltering]="true"
-              [allowSorting]="true"
-              [allowPaging]="true"
-              [editSettings]="{ mode: 'Dialog', allowEditing: true }">
-      <e-columns>
-        <e-column field="OrderID" headerText="Order ID" width="150" [isPrimaryKey]="true"></e-column>
-        <e-column field="CustomerID" headerText="Customer" width="150"></e-column>
-        <e-column field="Freight" headerText="Freight" width="150" format="C2"></e-column>
-      </e-columns>
-    </ejs-grid>
-  `,
-  providers: [FilterService, SortService, EditService, ToolbarService]
+    <div class="e-bigger">
+      <ejs-grid [dataSource]="data"
+                [enableAdaptiveUI]="true"
+                [allowFiltering]="true"
+                [allowSorting]="true"
+                [allowPaging]="true"
+                [editSettings]="{ mode: 'Dialog', allowEditing: true }">
+        <e-columns>
+          <e-column field="OrderID" headerText="Order ID" width="150" [isPrimaryKey]="true"></e-column>
+          <e-column field="CustomerID" headerText="Customer" width="150"></e-column>
+          <e-column field="Freight" headerText="Freight" width="150" format="C2"></e-column>
+        </e-columns>
+      </ejs-grid>
+    </div>
+  `
 })
-export class GridComponent {
-  data = [];
+export class AppComponent {
+  public data: object[] = [];
 }
 ```
 
-### Adaptive Dialog vs Inline
+### Adaptive Dialog Target
 
-```typescript
-// In component template
-<ejs-grid
-  [dataSource]="data"
-  [enableAdaptiveUI]="true"
-  [editSettings]="editSettings"
->
-  <!-- Automatically adapts dialogs -->
-</ejs-grid>
+Set `adaptiveDlgTarget` in the `load` event to open adaptive dialogs inside a container element instead of the full page. See [adaptive.md](adaptive.md) for a complete example.
 
-// In component class
-export class AdaptiveGridComponent {
-  editSettings: any = {
-    mode: 'Dialog',  // Dialogs become full-screen on mobile
-    allowEditing: true
-  };
-}
-```
+### Adaptive UI Mode
+
+`adaptiveUIMode` controls where the adaptive layout applies: `Mobile`, `Desktop` or `Both` (default). With `Both`, `enableAdaptiveUI="true"` applies the adaptive layout on desktop too. Use `adaptiveUIMode="Mobile"` to limit it to mobile screens. The `rowRenderingMode` behavior depends on this setting.
 
 ### Vertical Row Rendering
 
-Display rows vertically on mobile:
+`rowRenderingMode="Vertical"` stacks each row's cells vertically. The default is `Horizontal`. `enableAdaptiveUI` must be `true` or vertical rendering does not work. Vertical mode supports paging (with page size dropdown), sorting, filtering, selection, dialog editing, aggregates, infinite scrolling and the toolbar (extra export and column chooser items move into a three-dot menu). The Column Menu is supported only in `Horizontal` mode.
 
 ```typescript
-import { Component, ViewChild } from '@angular/core';
-import { GridComponent, ColumnsDirective, ColumnDirective, Inject, Page } from '@syncfusion/ej2-angular-grids';
+import { Component } from '@angular/core';
+import { GridModule, PageService } from '@syncfusion/ej2-angular-grids';
 
 @Component({
+  imports: [GridModule],
+  providers: [PageService],
+  standalone: true,
   selector: 'app-vertical-grid',
   template: `
-    <ejs-grid
-      [dataSource]="data"
-      [enableAdaptiveUI]="true"
-      rowRenderingMode="Vertical"
-    >
-      <e-columns>
-        <e-column field="OrderID" headerText="Order ID" width="150"></e-column>
-        <e-column field="CustomerID" headerText="Customer ID" width="150"></e-column>
-        <e-column field="Freight" headerText="Freight" width="150"></e-column>
-      </e-columns>
-    </ejs-grid>
-  `,
-  providers: [Page]
+    <div class="e-bigger">
+      <ejs-grid [dataSource]="data"
+                [enableAdaptiveUI]="true"
+                rowRenderingMode="Vertical"
+                [allowPaging]="true">
+        <e-columns>
+          <e-column field="OrderID" headerText="Order ID" width="150"></e-column>
+          <e-column field="CustomerID" headerText="Customer ID" width="150"></e-column>
+          <e-column field="Freight" headerText="Freight" width="150"></e-column>
+        </e-columns>
+      </ejs-grid>
+    </div>
+  `
 })
 export class VerticalGridComponent {
-  data: any[] = [];
+  public data: object[] = [];
 }
 ```
 

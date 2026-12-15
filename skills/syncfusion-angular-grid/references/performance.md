@@ -3,679 +3,200 @@
 ## Table of Contents
 - [When to Use This Skill](#when-to-use-this-skill)
 - [Overview](#overview)
-- [Virtual Scrolling](#virtual-scrolling)
-- [Infinite Scrolling](#infinite-scrolling)
-- [Data Loading Strategies](#data-loading-strategies)
-- [Rendering Optimization](#rendering-optimization)
-- [Memory Management](#memory-management)
-- [Event Optimization](#event-optimization)
-- [Bundle Size Optimization](#bundle-size-optimization)
-- [Benchmarking](#benchmarking)
+- [Paging](#paging)
+- [Row Virtualization and Infinite Scrolling](#row-virtualization-and-infinite-scrolling)
+- [Column Virtualization](#column-virtualization)
+- [Browser Height Limit in Virtual Scrolling](#browser-height-limit-in-virtual-scrolling)
+- [Custom Content Rendering](#custom-content-rendering)
+- [Optimized Resources with CRG](#optimized-resources-with-crg)
+- [Update Cell Values Without Server Calls](#update-cell-values-without-server-calls)
+- [Server-Side Operations with Data Adaptors](#server-side-operations-with-data-adaptors)
+- [Large Dataset Serialization Errors](#large-dataset-serialization-errors)
+- [Multiple Grids and Change Detection](#multiple-grids-and-change-detection)
+- [Excel Export Limits](#excel-export-limits)
 
 ## When to Use This Skill
 
 Use this skill when you need to:
-- **Handle large datasets** — Optimize grids with 10K+ rows
-- **Virtual scrolling** — Render only visible rows for performance
-- **Infinite scrolling** — Load data as user scrolls
-- **Lazy loading** — Load data on demand
-- **Improve initial load** — Optimize time to interactive
-- **Reduce memory usage** — Manage RAM with large datasets
-- **Optimize rendering** — Improve scroll smoothness and FPS
-- **Bundle optimization** — Reduce JavaScript bundle size
-- **Performance monitoring** — Benchmark and profile grid performance
+- **Load large datasets** without slowing the page
+- **Choose between** paging, virtual scrolling and infinite scrolling
+- **Render many columns** with column virtualization
+- **Render images or complex cells** efficiently
+- **Update live data** without server round trips
+- **Order server-side operations** correctly
+- **Fix slow pages with several grids** by using OnPush change detection
+- **Export large data** without hitting Excel limits
 
 ## Overview
 
-Performance optimization is critical when handling large datasets. Syncfusion Grid provides multiple strategies for managing thousands or millions of records efficiently.
+The grid renders one DOM element per displayed cell. Binding 10 rows and 10 columns creates 100 DOM elements. Performance work therefore means limiting how many rows and columns render at once. The sections below list each technique and when to use it.
 
-### Key Performance Metrics
+## Paging
 
-- **Initial Load Time**: Time to display first page of data
-- **Time to Interactive (TTI)**: When user can interact
-- **Memory Usage**: RAM consumed by the grid
-- **Render Time**: Time to render/re-render rows
-- **Scroll Smoothness**: FPS during scrolling
-
----
-
-## Virtual Scrolling
-
-Virtual scrolling renders only visible rows, not entire dataset.
-
-### When to Use
-
-- **10,000+ records** and visible rows <= 100
-- Smooth scrolling through massive datasets
-- Cannot use pagination
-
-### Setup
+Paging renders only the current page, which reduces the DOM load. Provide `PageService` and set `allowPaging`.
 
 ```typescript
 import { Component } from '@angular/core';
-import { VirtualScrollService } from '@syncfusion/ej2-angular-grids';
+import { GridModule, PageService } from '@syncfusion/ej2-angular-grids';
 
 @Component({
-  selector: 'app-grid',
+  imports: [GridModule],
+  providers: [PageService],
+  standalone: true,
+  selector: 'app-root',
   template: `
-    <ejs-grid [dataSource]="largeData"
-              [enableVirtualization]="true"
-              height="500px">
+    <ejs-grid [dataSource]="data" [allowPaging]="true" [pageSettings]="pageSettings">
       <e-columns>
         <e-column field="OrderID" headerText="Order ID" width="100"></e-column>
-        <e-column field="CustomerID" headerText="Customer" width="120"></e-column>
+        <e-column field="CustomerID" headerText="Customer ID" width="120"></e-column>
       </e-columns>
-    </ejs-grid>
-  `,
-  providers: [VirtualScrollService]
+    </ejs-grid>`
 })
-export class GridComponent {
-  largeData = [];  // 100,000+ records
+export class AppComponent {
+  public data: object[] = [];
+  public pageSettings = { pageSize: 12 };
 }
 ```
 
-### Configuration Options
+## Row Virtualization and Infinite Scrolling
 
-```typescript
-const settings = {
-  enableVirtualization: true,
-  height: '500px',                    // Set explicit height
-  rowHeight: 36,                       // Match actual row height
-  pageSettings: { pageSize: 12 }       // Viewport size
-};
+Both techniques suit large datasets and reduce rendering cost.
 
-// In component template:
-<ejs-grid [dataSource]="largeData" [pageSettings]="pageSettings">
-  <e-columns>
-    <!-- columns -->
-  </e-columns>
-</ejs-grid>
+- **Virtual scrolling** renders only the rows in the viewport and loads more as the user scrolls. Total data size has little effect on scroll smoothness. Set `enableVirtualization` and provide `VirtualScrollService`.
+- **Infinite scrolling** loads on demand. When the scrollbar reaches the end of the vertical scroller, the grid fetches the next block. It avoids a long initial load. Set `enableInfiniteScrolling` and provide `InfiniteScrollService`.
 
-// In component class:
-export class VirtualScrollGridComponent implements OnInit {
-  largeData: any[] = [];
-  pageSettings: any = { pageSize: 12 };
-}
-```
-
-### Virtual Scrolling with Sorting/Filtering
-
-The whole dataset is virtualized even with operations:
-
-```typescript
-// In component template:
-<ejs-grid [dataSource]="largeDataManager"
-          [enableVirtualization]="true"
-          [allowSorting]="true"
-          [allowFiltering]="true"
-          height="500px">
-  <e-columns>
-    <e-column field="OrderID" headerText="Order ID" width="100"></e-column>
-    <e-column field="CustomerID" headerText="Customer" width="120"></e-column>
-  </e-columns>
-</ejs-grid>
-
-// In component class - providers: [VirtualScroll, Sort, Filter]
-```
-
-### Performance: ~1 Million Rows
-
-```
-Without Virtual Scroll:
-- Initial load: 8-10 seconds
-- Memory: 500+ MB
-- GPU crash at 500K rows
-
-With Virtual Scroll:
-- Initial load: 1-2 seconds
-- Memory: 50-100 MB
-- Smooth scrolling through 1M rows
-```
-
-### Virtual Scrolling Limitations
-
-❌ **Not supported with:**
-- Row grouping
-- Row spanning
-- Batch editing
-- Print
-- Export (must use server-side)
-
----
-
-## Infinite Scrolling
-
-Load data on-demand as user scrolls to bottom.
-
-### When to Use
-
-- Unknown total record count
-- Real-time streaming data
-- Memory constraints
-- Mobile applications
-
-### Setup
+Both need a fixed grid `height`.
 
 ```typescript
 import { Component } from '@angular/core';
-import { InfiniteScrollService } from '@syncfusion/ej2-angular-grids';
+import { GridModule, VirtualScrollService } from '@syncfusion/ej2-angular-grids';
 
 @Component({
-  selector: 'app-grid',
+  imports: [GridModule],
+  providers: [VirtualScrollService],
+  standalone: true,
+  selector: 'app-root',
   template: `
-    <ejs-grid [dataSource]="data"
-              [enableInfiniteScrolling]="true"
-              [pageSettings]="{ pageSize: 50 }"
-              height="500px">
-      <e-columns>
-        <!-- columns -->
-      </e-columns>
-    </ejs-grid>
-  `,
-  providers: [InfiniteScrollService]
-})
-export class GridComponent {
-  data = [];
-}
-```
-
-### With Remote Data
-
-```typescript
-import { DataManager, UrlAdaptor } from '@syncfusion/ej2-data';
-
-const data = new DataManager({
-  url: 'url',
-  adaptor: new UrlAdaptor(),
-  pageSize: 50
-});
-
-<ejs-grid
-  [dataSource]="data"
-  [enableInfiniteScrolling]="true">
-  <e-columns>
-    <!-- columns -->
-  </e-columns>
-</ejs-grid>
-```
-
-### Performance Comparison
-
-```
-10 pages x 50 rows (Infinite Scroll):
-- Memory: ~10 MB
-- Smooth scrolling
-- One request at start, one per scroll
-
-Pagination:
-- Memory: 2-3 MB per page
-- No continuous scroll
-- One request per page click
-```
-
----
-
-## Data Loading Strategies
-
-### Progressive Loading with Spinners
-
-```typescript
-import { Component, OnInit, ViewChild } from '@angular/core';
-import { GridComponent } from '@syncfusion/ej2-angular-grids';
-import { PageService } from '@syncfusion/ej2-angular-grids';
-
-@Component({
-  selector: 'app-progressive-loading',
-  template: `
-    <div>
-      <div *ngIf="isLoading" class="spinner">Loading...</div>
-      
-      <ejs-grid [dataSource]="data" [allowPaging]="true" 
-                [pageSettings]="pageSettings" (actionComplete)="onActionComplete()">
-        <!-- columns -->
-      </ejs-grid>
-    </div>
-  `,
-  providers: [PageService]
-})
-export class ProgressiveLoadingComponent implements OnInit {
-  @ViewChild('grid') gridInstance: GridComponent;
-  data: any[] = [];
-  isLoading: boolean = true;
-  pageSettings = { pageSize: 12 };
-
-  ngOnInit() {
-    this.loadData();
-  }
-
-  loadData() {
-    // Load data here
-  }
-
-  onActionComplete() {
-    this.isLoading = false;
-  }
-}
-```
-
-## Rendering Optimization
-
-### Column Reordering & Resizing
-
-Disable if not needed to reduce overhead:
-
-```typescript
-import { Component, ViewChild, OnInit } from '@angular/core';
-import { GridComponent } from '@syncfusion/ej2-angular-grids';
-
-@Component({
-  selector: 'app-optimized-grid',
-  template: `<ejs-grid #grid
-    [dataSource]="data"
-    [allowReordering]="false"
-    [allowResizing]="false">
-    <!-- columns -->
-  </ejs-grid>`
-})
-export class OptimizedGridComponent implements OnInit {
-  @ViewChild('grid') gridInstance: GridComponent;
-  data: any[] = [];
-
-  ngOnInit() {
-    this.loadData();
-  }
-
-  loadData() {
-    // Load grid data
-  }
-}
-```
-
-### Avoid Inline Functions
-
-```typescript
-// ❌ Bad: Creates new function on each render
-// <ejs-grid (actionBegin)="(args) => console.log(args)"></ejs-grid>
-
-// ✅ Good: Define as method
-export class GridComponent {
-  onActionBegin(args: any) {
-    console.log(args);
-  }
-}
-
-// In template:
-// <ejs-grid (actionBegin)="onActionBegin($event)"></ejs-grid>
-```
-
-### Row Height Fixed Value
-
-Set explicit `rowHeight` for virtual scrolling:
-
-```typescript
-<ejs-grid
-  [dataSource]="data"
-  [enableVirtualization]="true"
-  [rowHeight]="36"
-  height="500px">
-  <e-columns>
-    <e-column field="OrderID" headerText="Order ID" width="100"></e-column>
-    <e-column field="CustomerID" headerText="Customer" width="120"></e-column>
-  </e-columns>
-</ejs-grid>
-```
-
----
-
-## Memory Management
-
-### Clear Data When Hidden
-
-```typescript
-import { Component, ViewChild } from '@angular/core';
-
-@Component({
-  selector: 'app-memory-grid',
-  template: `
-    <button (click)="closeGrid()">Close Grid</button>
-    <ejs-grid *ngIf="showGrid" #grid [dataSource]="largeData">
-      <!-- columns -->
-    </ejs-grid>
-  `
-})
-export class MemoryGridComponent {
-  @ViewChild('grid') gridInstance: GridComponent;
-  showGrid: boolean = true;
-  largeData: any[] = [];
-
-  closeGrid() {
-    if (this.gridInstance) {
-      this.gridInstance.dataSource = [];  // Clear data
-    }
-    this.showGrid = false;
-  }
-}
-```
-
-### Cleanup on Unmount
-
-```typescript
-import { Component, ViewChild, OnInit, OnDestroy } from '@angular/core';
-import { GridComponent } from '@syncfusion/ej2-angular-grids';
-
-@Component({
-  selector: 'app-cleanup-grid',
-  template: '<ejs-grid #grid [dataSource]="data"></ejs-grid>'
-})
-export class CleanupGridComponent implements OnInit, OnDestroy {
-  @ViewChild('grid') gridInstance: GridComponent;
-  data: any[] = [];
-
-  ngOnInit() {
-    // Initialize
-  }
-
-  ngOnDestroy() {
-    // Cleanup
-    if (this.gridInstance) {
-      this.gridInstance.destroy();
-    }
-  }
-}
-```
-
-### Batch Updates
-
-```typescript
-export class BatchUpdateGridComponent {
-  @ViewChild('grid') gridInstance: GridComponent;
-  data: any[] = [];
-
-  updateMultipleRows(newData: any[]) {
-    this.gridInstance.dataSource = newData;  // Single update
-  }
-
-  // Instead of:
-  // data.forEach(item => this.gridInstance.addRecord(item));  // Multiple updates
-}
-```
-
----
-
-## Event Optimization
-
-### Debounce Search
-
-```typescript
-import { Component, ViewChild } from '@angular/core';
-import { GridComponent } from '@syncfusion/ej2-angular-grids';
-
-@Component({
-  selector: 'app-search-grid',
-  template: `
-    <input (keyup)="onSearch($event.target.value)" placeholder="Search...">
-    <ejs-grid #grid [dataSource]="data"></ejs-grid>
-  `
-})
-export class SearchGridComponent {
-  @ViewChild('grid') gridInstance: GridComponent;
-  data: any[] = [];
-  private debounceTimer: any;
-
-  onSearch(searchValue: string) {
-    clearTimeout(this.debounceTimer);
-    
-    this.debounceTimer = setTimeout(() => {
-      this.gridInstance.search(searchValue);
-    }, 300);  // Wait 300ms after typing stops
-  }
-}
-```
-
-### Throttle Scroll Events
-
-```typescript
-const throttle = (func, limit) => {
-  let inThrottle;
-  return function() {
-    if (!inThrottle) {
-      func.apply(this, arguments);
-      inThrottle = true;
-      setTimeout(() => inThrottle = false, limit);
-    }
-  };
-};
-
-import { Component, ViewChild } from '@angular/core';
-import { GridComponent } from '@syncfusion/ej2-angular-grids';
-
-@Component({
-  selector: 'app-event-throttle',
-  template: `<ejs-grid #grid
-    (load)="onGridLoad($event)">
-    <!-- columns -->
-  </ejs-grid>`
-})
-export class EventThrottleComponent {
-  @ViewChild('grid') gridInstance: GridComponent;
-
-  throttle(fn: Function, delay: number) {
-    let lastCall = 0;
-    return function(...args: any[]) {
-      const now = Date.now();
-      if (now - lastCall >= delay) {
-        lastCall = now;
-        fn(...args);
-      }
-    };
-  }
-
-  onGridLoad(args: any) {
-    // Check scrolling event
-    const handleGridScroll = this.throttle(() => {
-      console.log('Scrolled');
-    }, 100);
-  }
-}
-```
-
-### Conditional Event Handlers
-
-```typescript
-import { Component, ViewChild } from '@angular/core';
-import { GridComponent } from '@syncfusion/ej2-angular-grids';
-
-@Component({
-  selector: 'app-conditional-grid',
-  template: `
-    <ejs-grid
-      [dataSource]="data"
-      [doubleClick]="showDetailOnly ? onRowDoubleClick.bind(this) : null">
+    <ejs-grid [dataSource]="data" [enableVirtualization]="true" height="500px">
       <e-columns>
         <e-column field="OrderID" headerText="Order ID" width="100"></e-column>
-        <e-column field="CustomerID" headerText="Customer" width="120"></e-column>
+        <e-column field="CustomerID" headerText="Customer ID" width="120"></e-column>
       </e-columns>
-    </ejs-grid>
-  `
+    </ejs-grid>`
 })
-export class ConditionalHandlerGridComponent {
-  @ViewChild('grid') gridComponent!: GridComponent;
-  data: any[] = [];
-  showDetailOnly: boolean = true;
-
-  onRowDoubleClick(args: any): void {
-    if (this.showDetailOnly) {
-      console.log('Show detail:', args);
-    }
-  }
+export class AppComponent {
+  public data: object[] = [];
 }
 ```
 
----
+For infinite scrolling, swap in `InfiniteScrollService` and `[enableInfiniteScrolling]="true"`. See the virtual-scroll and infinite-scroll references for feature limits and remote data.
 
-## Bundle Size Optimization
+## Column Virtualization
 
-### Tree Shaking
+Column virtualization renders only the columns in the viewport and lets the user scroll horizontally to the rest. Use it for grids with many columns. Combine it with row virtualization when you have both many rows and many columns: the grid then loads only visible rows and columns. Set `enableColumnVirtualization` together with `enableVirtualization`, and provide `VirtualScrollService`.
 
-Only import what you use:
-
-```typescript
-// ❌ Imports all modules
-import * from '@syncfusion/ej2-angular-grids';
-
-// ✅ Import only needed
-import {
-  GridComponent,
-  ColumnsDirective,
-  ColumnDirective,
-  Inject,
-  Page,
-  Sort,
-  Filter
-} from '@syncfusion/ej2-angular-grids';
+```html
+<ejs-grid [dataSource]="data" [enableVirtualization]="true"
+          [enableColumnVirtualization]="true" height="500px">
+  <e-columns>
+    <e-column *ngFor="let col of columns" [field]="col.field" [headerText]="col.headerText" width="120"></e-column>
+  </e-columns>
+</ejs-grid>
 ```
 
-### Selective Module Injection
+## Browser Height Limit in Virtual Scrolling
 
-```typescript
-// Minimal bundle
-// providers: [Page]
+Browsers cap the scrollable height. The limit varies by browser and is roughly 10 million to 33 million pixels. A dataset large enough to exceed it cannot scroll fully with virtualization. Use server-side paging or split the data into segments.
 
-// vs.
+## Custom Content Rendering
 
-// Large bundle
-// providers: [Page, Sort, Filter, Group, Edit, Toolbar, ExcelExport, PdfExport]
+To show images or other complex content in a column, use a column template. Do not modify cells in `rowDataBound` or `queryCellInfo`. Those events run for every row and cell, which slows rendering and can leave elements in memory (memory leaks).
+
+```html
+<e-column field="Photo" headerText="Photo" width="100">
+  <ng-template #template let-data>
+    <img [src]="data.Photo" alt="Employee photo" width="32" height="32" />
+  </ng-template>
+</e-column>
 ```
 
-### Lazy Load Grid
+## Optimized Resources with CRG
+
+Loading the complete `ej2.min.js` script brings in every Syncfusion component and slows initial load. Use the Custom Resource Generator (CRG) to select only the components and modules you need. It produces scripts and CSS files for your application and reduces bundle size. This applies to script-based setups. In an Angular CLI project, import only the modules you use (for example `GridModule` and the services you provide).
+
+## Update Cell Values Without Server Calls
+
+For live data, call `setCellValue` to update a cell in the UI without a database round trip. The grid refreshes the cell immediately and keeps the data consistent.
 
 ```typescript
-import { Component, ViewChild, OnInit } from '@angular/core';
-import { GridComponent } from '@syncfusion/ej2-angular-grids';
+this.grid.setCellValue(10248, 'Freight', 42.5); // primary key value, field name, new value
+```
+
+The grid needs a column marked `isPrimaryKey="true"`.
+
+## Server-Side Operations with Data Adaptors
+
+The grid supports the OData, ODataV4, WebAPI and URL adaptors for server-side operations and CRUD. When you process data on the server, apply the operations in this order:
+
+1. Filtering
+2. Sorting
+3. Aggregates
+4. Paging
+5. Grouping
+
+This order keeps results consistent across combinations of operations.
+
+## Large Dataset Serialization Errors
+
+A large payload between client and server can fail with a `MaxJsonLength` error. Raise the limit on the server.
+
+Web.config:
+
+```xml
+<configuration>
+  <system.web.extensions>
+    <scripting>
+      <webServices>
+        <jsonSerialization maxJsonLength="25000000"/>
+      </webServices>
+    </scripting>
+  </system.web.extensions>
+</configuration>
+```
+
+Server-side serializer:
+
+```csharp
+var serializer = new JavaScriptSerializer { MaxJsonLength = Int32.MaxValue };
+```
+
+## Multiple Grids and Change Detection
+
+Slowness in pages with several grids and templates usually comes from Angular's default change detection, not from the grid. With many DOM elements, change detection triggered by every DOM event costs time.
+
+- `Default` uses `CheckAlways`: change detection runs for all components continuously.
+- `OnPush` uses `CheckOnce`: it runs only when specific updates occur (input change, event from the component, or an explicit request).
+
+Set `OnPush` on the component that hosts the grids:
+
+```typescript
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { GridModule } from '@syncfusion/ej2-angular-grids';
 
 @Component({
-  selector: 'app-lazy-grid',
-  template: `
-    <div>
-      <div *ngIf="isLoading" class="spinner">Loading Grid...</div>
-      <ejs-grid #grid 
-        *ngIf="!isLoading" 
-        [dataSource]="data" 
-        [allowPaging]="true"
-        [pageSettings]="{ pageSize: 12 }">
-        <e-columns>
-          <e-column field="OrderID" headerText="Order ID" width="100"></e-column>
-          <e-column field="CustomerID" headerText="Customer" width="120"></e-column>
-        </e-columns>
-      </ejs-grid>
-    </div>
-  `
+  imports: [GridModule],
+  standalone: true,
+  selector: 'app-grid',
+  templateUrl: './grid.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class LazyGridWithExportsComponent implements OnInit {
-  @ViewChild('grid') gridComponent!: GridComponent;
-  data: any[] = [];
-  isLoading: boolean = true;
-
-  ngOnInit() {
-    this.loadData();
-  }
-
-  loadData(): void {
-    // Simulate async data loading
-    setTimeout(() => {
-      this.data = [
-        { OrderID: 1, CustomerID: 'ALFKI' },
-        { OrderID: 2, CustomerID: 'ANATR' },
-        // More data...
-      ];
-      this.isLoading = false;
-    }, 1000);
-  }
+export class GridComponent {
+  public data: object[] = [];
 }
 ```
 
-### Bundle Comparison
+With `OnPush`, changes made outside an input or template event do not refresh the view. Call `ChangeDetectorRef.markForCheck()` after such updates. See the Angular documentation on OnPush change detection, `ApplicationRef` and change detection.
 
-```
-Core Grid Only:        ~45 KB
-+ Paging:              ~55 KB (+10 KB)
-+ Sorting:             ~65 KB (+10 KB)
-+ All Data Ops:        ~90 KB (+25 KB)
-+ All with Export:     ~200 KB (+110 KB)
-```
+## Excel Export Limits
 
----
-
-## Benchmarking
-
-### Measure Render Time
-
-```typescript
-@Component({
-  selector: 'app-benchmark',
-  template: '<ejs-grid #grid [dataSource]="data"></ejs-grid>'
-})
-export class BenchmarkComponent implements OnInit {
-  @ViewChild('grid') gridInstance: GridComponent;
-  data: any[] = [];
-
-  ngOnInit() {
-    const startTime = performance.now();
-    
-    // Grid renders here
-    this.loadData();
-
-    const endTime = performance.now();
-    console.log(`Grid rendered in ${endTime - startTime}ms`);
-  }
-
-  loadData() {
-    // Load data
-  }
-}
-```
-
-### Monitor Memory Usage
-
-```typescript
-@Component({
-  selector: 'app-memory-monitor',
-  template: '<ejs-grid [dataSource]="data"></ejs-grid>'
-})
-export class MemoryMonitorComponent implements OnInit, OnDestroy {
-  data: any[] = [];
-  private memoryInterval: any;
-
-  ngOnInit() {
-    this.memoryInterval = setInterval(() => {
-      this.logMemory();
-    }, 5000);
-  }
-
-  logMemory() {
-    if ((performance as any).memory) {
-      console.log('Used Memory:', Math.round((performance as any).memory.usedJSHeapSize / 1048576) + ' MB');
-      console.log('Total Memory:', Math.round((performance as any).memory.jsHeapSizeLimit / 1048576) + ' MB');
-    }
-  }
-
-  ngOnDestroy() {
-    clearInterval(this.memoryInterval);
-  }
-}
-```
-
-### Profiling with React DevTools
-
-1. Install React DevTools browser extension
-2. Open DevTools > Profiler tab
-3. Record interaction
-4. Analyze render times and component updates
-
-### Network Monitoring
-
-Use browser DevTools Network tab to:
-- Monitor API response times
-- Check for unnecessary requests
-- Verify pagination/lazy loading
-- Monitor bundle sizes
+An Excel worksheet holds at most 1,048,576 records, so Excel is not suitable for millions of records. Export large datasets as CSV or another format built for large volumes. For data above the Excel limit, export in chunks or process the export on the server.

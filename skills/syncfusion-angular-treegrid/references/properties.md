@@ -57,7 +57,8 @@ Use this properties reference when you need to:
 | `allowExcelExport` | `boolean` | `false` | Export TreeGrid to Excel file |
 | `allowPdfExport` | `boolean` | `false` | Export TreeGrid to PDF file |
 | `allowTextWrap` | `boolean` | `false` | Wrap text when exceeding column width |
-| `autoCheckHierarchy` | `boolean` | `false` | Enable hierarchy checkbox selection |
+| `hierarchyCheckboxMode` | `'self' \| 'hierarchy' \| 'filteredHierarchy'` | `'self'` | Cascade mode for hierarchy checkboxes. See [hierarchy-selection.md](hierarchy-selection.md). |
+| `autoCheckHierarchy` | `boolean` | `false` | Read-only in practice. The TreeGrid sets it from `hierarchyCheckboxMode` (`true` for `hierarchy` and `filteredHierarchy`). Do not set it directly. |
 | `selectedRowIndex` | `number` | `-1` | Index of row to select on initial render |
 
 ## Feature Properties
@@ -76,7 +77,9 @@ Use this properties reference when you need to:
 | `enableColumnSpan` | `boolean` | `false` | Merge adjacent cells with similar data (columns) |
 | `enableRowSpan` | `boolean` | `false` | Merge adjacent cells with similar data (rows) |
 | `enableHover` | `boolean` | `false` | Enable row hover effect |
-| `enableImmutableMode` | `boolean` | `false` | Reuse old rows instead of full refresh |
+| `enableImmutableMode` | `boolean` | `false` | Reuse old rows instead of full refresh. See [immutable-mode.md](immutable-mode.md). |
+| `enableDomVirtualization` | `boolean` | `false` | Render only the visible rows of a fixed-height grid. See [dom-virtualization.md](dom-virtualization.md). |
+| `domVirtualizationSettings` | `DomVirtualizationSettingsModel` | `{ rowBuffer: 5, scrollThrottle: 0, virtualDomType: 'Row', autoRowHeight: false }` | Tunes DOM virtualization. Passed unchanged to the inner grid. |
 | `enableStickyHeader` | `boolean` | `false` | Keep column headers visible while scrolling |
 | `enableVirtualMaskRow` | `boolean` | `true` | Display shimmer effect during virtual scrolling |
 | `loadChildOnDemand` | `boolean` | `true` | Load child records only on expand (remote data only) |

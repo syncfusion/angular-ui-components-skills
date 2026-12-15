@@ -1,617 +1,326 @@
-# Accessibility (WCAG 2.2 & Section 508) in Angular Grid
+# Accessibility in Angular Grid
 
 ## Table of Contents
 - [When to Use This Skill](#when-to-use-this-skill)
 - [Overview](#overview)
-- [Keyboard Navigation](#keyboard-navigation)
-- [WCAG 2.2 Compliance](#wcag-22-compliance)
-- [WAI-ARIA Implementation](#wai-aria-implementation)
-- [Screen Reader Support](#screen-reader-support)
-- [Color Contrast](#color-contrast)
-- [Focus Management](#focus-management)
-- [Accessibility Testing](#accessibility-testing)
+- [Compliance Criteria](#compliance-criteria)
+- [WAI-ARIA Attributes](#wai-aria-attributes)
+- [Known Accessibility Checker Issues](#known-accessibility-checker-issues)
+- [Keyboard Interaction](#keyboard-interaction)
+- [Prevent Default Key Actions](#prevent-default-key-actions)
+- [Custom Shortcut Keys](#custom-shortcut-keys)
+- [Ensuring Accessibility](#ensuring-accessibility)
 
 ## When to Use This Skill
 
 Use this skill when you need to:
-- **Ensure WCAG 2.2 compliance** — Build grids that meet Web Content Accessibility Guidelines Level AA standards
-- **Support keyboard navigation** — Enable users to navigate grids without a mouse
-- **Screen reader support** — Ensure screen readers can interpret and announce grid content properly
-- **Section 508 compliance** — Meet U.S. federal accessibility requirements
-- **Color contrast** — Verify that text and UI elements meet contrast ratio requirements
-- **Focus management** — Implement proper focus handling and visual indicators
-- **WAI-ARIA implementation** — Use ARIA attributes correctly for rich internet applications
-- **Accessibility testing** — Test and validate grids for compliance with accessibility standards
-- **Inclusive design** — Support users with disabilities including visual, motor, and cognitive impairments
+- **Look up keyboard shortcuts** for paging, focus, selection, grouping, editing, filtering, sorting and clipboard
+- **Check ARIA roles and attributes** the grid renders
+- **Block a default key action** with the `keyPressed` event
+- **Add custom shortcuts** such as Ctrl + S to save
+- **Explain accessibility checker warnings** for the grid
+- **Run accessibility tests** against the grid
 
 ## Overview
 
-Syncfusion Angular Grid is built with accessibility as a core principle, supporting:
-- **WCAG 2.2** (Web Content Accessibility Guidelines Level AA)
-- **Section 508** (U.S. accessibility standards)
-- **WAI-ARIA 1.2** (Web Accessibility Initiative - Accessible Rich Internet Applications)
-- **Keyboard-only navigation**
-- **Screen reader compatibility**
+The Angular Data Grid follows the Americans with Disabilities Act (ADA), Section 508, WCAG 2.2 and WAI-ARIA roles. It follows the WAI-ARIA grid pattern and supports keyboard-only navigation. Syncfusion tests it with the accessibility-checker and axe-core tools during automated testing.
 
----
+Compliance does not replace testing of your own application. Custom templates, colors and shortcuts you add are your responsibility.
 
-## Keyboard Navigation
+## Compliance Criteria
 
-### Grid Navigation Keys
+The documentation lists these criteria in a table, each marked as fully met, partly met or not met:
 
-| Key | Action |
-|-----|--------|
-| **Tab** | Move to next cell/control |
-| **Shift + Tab** | Move to previous cell/control |
-| **Arrow Keys** | Navigate within rows/columns |
-| **Ctrl + Home** | Go to first cell |
-| **Ctrl + End** | Go to last cell |
-| **Page Up** | Previous page (paging enabled) |
-| **Page Down** | Next page (paging enabled) |
-| **Space** | Select row/check checkbox |
-| **Enter** | Edit cell / Confirm action |
-| **Escape** | Cancel edit / Close dialog |
-| **Ctrl + A** | Select all |
-| **Ctrl + C** | Copy (with clipboard enabled) |
-| **Ctrl + X** | Cut (with clipboard enabled) |
-| **Ctrl + V** | Paste (with clipboard enabled) |
+- WCAG 2.2 support
+- Section 508 support
+- Screen reader support
+- Right-to-left support
+- Color contrast
+- Mobile device support
+- Keyboard navigation support
+- Accessibility checker validation
+- Axe-core accessibility validation
 
-### Enable Keyboard Navigation
+The marks in that table are icons and were not preserved in the text source. Check the live page for the per-criterion status before stating a result. The page does not claim every criterion is met for every feature: some features only partly meet some criteria (see the known issues below, including a color-contrast warning for the toolbar search item).
+
+## WAI-ARIA Attributes
+
+| Attribute / role | Purpose |
+|---|---|
+| `role=grid` | Identifies the grid container |
+| `role=row` | A row containing grid cells |
+| `role=rowgroup` | A logical group of rows |
+| `role=columnheader` | A header cell describing a column |
+| `role=gridcell` | An individual cell |
+| `role=button` | Button elements inside the grid |
+| `role=search` | The toolbar search region |
+| `role=presentation` | Layout-only elements that assistive technology ignores |
+| `role=navigation` | The pager navigation region |
+| `aria-colindex` | Column index relative to total columns |
+| `aria-rowindex` | Row index relative to total rows |
+| `aria-rowspan` | Number of rows a cell spans |
+| `aria-colspan` | Number of columns a cell spans |
+| `aria-rowcount` | Total number of rows |
+| `aria-colcount` | Total number of columns |
+| `aria-selected` | Selection state of a row or cell |
+| `aria-expanded` | Expanded or collapsed state in hierarchical grids |
+| `aria-sort` | Ascending or descending sort order |
+| `aria-busy` | The element is being updated |
+| `aria-owns` | Relationship between parent and child elements |
+| `aria-hidden` | Hides elements from assistive technology |
+| `aria-labelledby` | Accessible name for items such as filter dialog items |
+| `aria-describedby` | Help text for focused header cells |
+
+The grid renders these itself. You do not add them. The grid uses a two-table structure (header table and content table), with roles and ARIA attributes on the parent and all child elements. This structure triggers some checker warnings, but the warnings do not affect how screen readers read the grid content.
+
+## Known Accessibility Checker Issues
+
+- `aria-required-children`: appears for a grid with no features (it contains a textarea and grid content) and when the toolbar or grouping is enabled.
+- `color-contrast`: appears when the toolbar search item is enabled.
+- An explicit ARIA `role` is not valid for `<tr>`, `<th>` or `<td>` within an ARIA role `grid` per the ARIA in HTML specification.
+- An element with role `button` contains descendants with role `rowgroup`, which browsers ignore.
+- Content is not within a landmark element.
+- Multiple elements with the `search` role do not have unique labels.
+- Text contrast of 4.10 with its background is below the WCAG AA minimum for 13px text at weight 400.
+- An interactive component with ARIA role `grid` has no programmatically associated name.
+- An element with role `rowgroup` is not contained in or owned by an element with role `grid`, `table` or `treegrid`.
+
+## Keyboard Interaction
+
+Some behavior depends on which features are enabled.
+
+### Pager
+
+| Windows | Mac | Action |
+|---|---|---|
+| Tab | Tab | Focus the next pager item |
+| Shift + Tab | Shift + Tab | Focus the previous pager item |
+| Enter / Space | Enter / Space | Select the focused page |
+| PageUp / Left Arrow | Left Arrow | Previous page |
+| PageDown / Right Arrow | Right Arrow | Next page |
+| Home / Ctrl + Alt + PageUp | Fn + Left Arrow | First page |
+| End / Ctrl + Alt + PageDown | Fn + Right Arrow | Last page |
+
+### Focus
+
+| Windows | Mac | Action |
+|---|---|---|
+| Home | Fn + Left Arrow | Focus the first cell in the current row |
+| End | Fn + Right Arrow | Focus the last cell in the current row |
+| Ctrl + Home | Command + Fn + Left Arrow | Focus the first cell of the first row |
+| Ctrl + End | Command + Fn + Right Arrow | Focus the last cell of the last row |
+| Up / Down / Left / Right Arrow | Same | Move cell focus one cell in that direction |
+| Alt + J | Alt + J | Focus the entire grid |
+| Alt + W | Alt + W | Focus the grid content element |
+
+### Selection
+
+| Windows | Mac | Action |
+|---|---|---|
+| Up / Down Arrow | Same | Move selection up or down one row or cell |
+| Right / Left Arrow | Same | Move selection one cell right or left |
+| Shift + Up / Down / Right / Left Arrow | Same | Extend the selection in that direction |
+| Enter | Enter | Move selection down one row or cell |
+| Shift + Enter | Shift + Enter | Move selection up one row or cell |
+| Esc | Esc | Clear all selections |
+| Ctrl + A | Ctrl + A | Select all rows or cells on the current page |
+
+### Grouping
+
+| Windows | Mac | Action |
+|---|---|---|
+| Ctrl + Up Arrow | Command + Up Arrow | Collapse all visible groups |
+| Ctrl + Down Arrow | Command + Down Arrow | Expand all visible groups |
+| Ctrl + Space | Ctrl + Space | Group by the focused header column |
+| Enter | Enter | Expand or collapse the current group, detail row or child grid when the active cell controls it |
+
+### Print and clipboard
+
+| Windows | Mac | Action |
+|---|---|---|
+| Ctrl + P | Command + P | Print the grid |
+| Ctrl + C | Command + C | Copy selected rows or cells |
+| Ctrl + Shift + H | Ctrl + Shift + H | Copy selected rows or cells with the header |
+
+### Editing
+
+| Windows | Mac | Action |
+|---|---|---|
+| F2 | F2 | Start editing the selected row (Normal or Dialog mode) or cell (Batch mode) |
+| Enter | Enter | Save the form (Normal or Dialog); in Batch mode, save the cell and edit the next row's cell |
+| Insert | Ctrl + Command + Enter | Open a new add form, based on `newRowPosition` |
+| Delete | Delete | Remove the selected record |
+| Tab | Tab | Move to the next editable cell; in Batch mode, save the cell and edit the next |
+| Shift + Tab | Shift + Tab | Move to the previous editable cell; in Batch mode, save and edit the previous |
+| Shift + Enter | Shift + Enter | In Batch mode, save the cell and edit the previous row's cell |
+
+### Filtering and column menu
+
+| Windows | Mac | Action |
+|---|---|---|
+| Alt + Down Arrow | Alt + Down Arrow | Open the filter menu (Excel, menu, checkbox) when a header is focused |
+| Alt + Down Arrow | Alt + Down Arrow | Open the column menu when a header is focused |
+
+### Reordering and sorting
+
+| Windows | Mac | Action |
+|---|---|---|
+| Ctrl + Left / Right Arrow | Command + Left / Right Arrow | Move the selected header column left or right |
+| Enter | Enter | Sort the focused column (ascending, descending, none) |
+| Ctrl + Enter | Command + Enter | Add the focused column to multi-sorting |
+| Shift + Enter | Shift + Enter | Remove sorting from the focused column |
+
+### Mac note
+
+On a Mac, the Command and Control keys can be swapped. If you swap them, use Command where the table says Control and Control where it says Command. For example, after the swap, group with Command + Space and expand groups with Ctrl + Down Arrow.
+
+## Prevent Default Key Actions
+
+Handle the `keyPressed` event and set `args.cancel = true` to stop the grid's default action for that key. The event runs on every key press.
 
 ```typescript
-import { Component } from '@angular/core';
-import { GridComponent } from '@syncfusion/ej2-angular-grids';
+import { Component, OnInit } from '@angular/core';
+import { FilterService, GridModule, KeyboardEventArgs, PageService, SortService } from '@syncfusion/ej2-angular-grids';
+import { data } from './datasource';
 
 @Component({
-  selector: 'app-grid',
+  imports: [GridModule],
+  providers: [PageService, SortService, FilterService],
+  standalone: true,
+  selector: 'app-root',
   template: `
-    <ejs-grid #grid
-      [dataSource]="data"
-      [allowKeyboard]="true"
-      [allowPaging]="true">
+    <ejs-grid [dataSource]="data" (keyPressed)="keyPressed($event)">
       <e-columns>
-        <e-column field="OrderID" headerText="Order ID" width="100"></e-column>
-        <e-column field="CustomerID" headerText="Customer" width="120"></e-column>
+        <e-column field="OrderID" headerText="Order ID" textAlign="Right" width="120"></e-column>
+        <e-column field="CustomerID" headerText="Customer ID" width="150"></e-column>
+        <e-column field="ShipCity" headerText="Ship City" width="150"></e-column>
+        <e-column field="ShipName" headerText="Ship Name" width="150"></e-column>
       </e-columns>
-    </ejs-grid>
-  `
+    </ejs-grid>`
 })
-export class AppGridComponent {
-  data = [];
-  
-  constructor() {
-    // allowKeyboard=true is enabled by default
+export class AppComponent implements OnInit {
+  public data?: object[];
+
+  ngOnInit(): void {
+    this.data = data;
   }
-}
-```
 
-### Tab Index Order
-
-Maintain logical tab order:
-
-```typescript
-<ejs-grid [dataSource]="data" tabIndex="1">
-  <e-columns>
-    <!-- columns -->
-  </e-columns>
-</ejs-grid>
-```
-
-### Keyboard Event Handling
-
-```typescript
-import { Component, ViewChild } from '@angular/core';
-import { GridComponent } from '@syncfusion/ej2-angular-grids';
-
-@Component({
-  selector: 'app-grid',
-  template: `
-    <div (keydown)="handleKeyDown($event)">
-      <ejs-grid #grid [dataSource]="data">
-        <e-columns>
-          <!-- columns -->
-        </e-columns>
-      </ejs-grid>
-    </div>
-  `
-})
-export class AppComponent {
-  @ViewChild('grid') gridInstance: GridComponent;
-  data = [];
-
-  handleKeyDown(event: KeyboardEvent) {
-    if (event.key === 'F2') {
-      // Custom action on F2
-      const selectedRows = this.gridInstance.getSelectedRows();
-      if (selectedRows.length > 0) {
-        this.gridInstance.startEdit(selectedRows[0]);
-      }
+  keyPressed(args: KeyboardEventArgs): void {
+    if (args.keyCode === 13) {
+      // Prevent the default Enter key action.
+      args.cancel = true;
     }
   }
 }
 ```
 
----
+## Custom Shortcut Keys
 
-## WCAG 2.2 Compliance
+The same `keyPressed` event supports custom shortcuts. The example defines:
 
-### Perceivable
+- N adds a record.
+- Ctrl + S saves with `endEdit`.
+- Ctrl + D deletes a record.
+- Ctrl + A selects all rows.
+- Ctrl + G groups by `CustomerID`.
 
-Information must be presentable to users:
-
-```typescript
-// ✅ Provide text alternatives for images
-<e-column field="Photo" headerText="Employee Photo">
-  <ng-template #template let-data>
-    <img [src]="data.Photo" 
-         [alt]="'Photo of ' + data.FirstName + ' ' + data.LastName"
-         style="width: 32px; height: 32px;"</e-column>
-  </ng-template>
-</e-column>
-
-// ✅ Use semantic HTML
-<ejs-grid [dataSource]="data" ariaLabel="Employee data grid">
-  <e-columns>
-    <!-- columns -->
-  </e-columns>
-</ejs-grid>
-
-// ✅ Sufficient contrast ratios (4.5:1 for normal text)
-<div [style]="{'color': '#000000', 'background-color': '#FFFFFF'}">
-  High contrast text
-</div>
-```
-
-### Operable
-
-Users must be able to navigate and interact:
+It also cancels the default actions of Ctrl + Space, Insert, F2, Delete and Enter. Call `preventDefault()` to stop the browser's own action (for example the browser save dialog on Ctrl + S) and set `cancel` to stop the grid's action.
 
 ```typescript
-// ✅ Keyboard accessible
-<ejs-grid [dataSource]="data" [allowKeyboard]="true" [allowSelection]="true">
-  <e-columns>
-    <!-- columns -->
-  </e-columns>
-</ejs-grid>
-
-// ✅ Provide skip links
-import { Component } from '@angular/core';
+import { Component, OnInit, ViewChild } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import {
+  EditService, EditSettingsModel, GridComponent, GridModule, GroupService,
+  KeyboardEventArgs, SelectionSettingsModel, ToolbarItems, ToolbarService
+} from '@syncfusion/ej2-angular-grids';
+import { cascadeData } from './datasource';
 
 @Component({
-  selector: 'app-grid',
+  imports: [GridModule, FormsModule],
+  providers: [EditService, ToolbarService, GroupService],
+  standalone: true,
+  selector: 'app-root',
   template: `
-    <a href="#main-grid" class="skip-link">Skip to grid</a>
-    <ejs-grid id="main-grid" [dataSource]="data">
+    <ejs-grid #grid [dataSource]="data" (keyPressed)="keyPressed($event)" [editSettings]="editSettings"
+              [toolbar]="toolbar" height="247px" allowGrouping="true" [selectionSettings]="selectionOptions">
       <e-columns>
-        <!-- columns -->
+        <e-column field="OrderID" headerText="Order ID" textAlign="Right" isPrimaryKey="true" width="100"></e-column>
+        <e-column field="CustomerID" headerText="Customer ID" width="120"></e-column>
+        <e-column field="ShipCountry" headerText="Ship Country" width="150"></e-column>
       </e-columns>
-    </ejs-grid>
-  `
+    </ejs-grid>`
 })
-export class AppComponent {
-  data = [];
-}
-```
+export class AppComponent implements OnInit {
+  public data?: object[];
+  public editSettings?: EditSettingsModel;
+  public toolbar?: ToolbarItems[];
+  public selectionOptions?: SelectionSettingsModel;
+  @ViewChild('grid') grid?: GridComponent;
 
-### Understandable
-
-Content must be clear and predictable:
-
-```typescript
-// ✅ Use clear labels
-<e-column field="OrderDate" headerText="Order Date" type="date" format="MM/dd/yyyy"></e-column>
-
-// ✅ Predictable behavior
-// ✅ Predictable behavior
-(actionBegin)="handleActionBegin($event)"
-
-// ✅ Clear instructions
-<label for="grid-filter">Filter by customer:</label>
-<ejs-grid id="grid-filter" [dataSource]="data" [allowFiltering]="true">
-  <e-columns>
-    <!-- columns -->
-  </e-columns>
-</ejs-grid>
-```
-
-### Robust
-
-Content must work with assistive technologies:
-
-```typescript
-// ✅ Valid HTML
-<ejs-grid
-  [dataSource]="data"
-  role="region"
-  aria-label="Sales orders table"
->
-  <e-columns>
-    <!-- columns -->
-  </e-columns>
-</ejs-grid>
-
-// ✅ Proper attribute usage
-<e-column
-  field="Verified"
-  headerText="Verified"
-  type="boolean"
-  [displayAsCheckBox]="true"
-  [attr.aria-label]="'Is verified'"
-></e-column>
-```
-
----
-
-## WAI-ARIA Implementation
-
-### ARIA Attributes
-
-Syncfusion Grid automatically adds ARIA attributes:
-
-```typescript
-// Automatically added by Grid:
-// role='grid'
-// role='row' for each row
-// role='gridcell' for each cell
-// role='button' for headers (clickable)
-// aria-selected='true/false'
-// aria-sort='ascending/descending/none'
-// aria-expanded='true/false' (for detail rows)
-// aria-disabled='true/false'
-// aria-readonly='true/false'
-
-<ejs-grid
-  [dataSource]="data"
-  [allowSorting]="true"
-  [detailTemplate]="detailTemplate"
->
-  <e-columns>
-    <!-- columns -->
-  </e-columns>
-</ejs-grid>
-```
-
-### Custom ARIA Labels
-
-```typescript
-<ejs-grid
-  [dataSource]="data"
-  ariaLabel="Employee database"
->
-  <ng-template #rowTemplate let-data>
-    <tr [attr.aria-label]="'Employee ' + data.FirstName + ' ' + data.LastName">
-      <td>{{data.FirstName}}</td>
-      <td>{{data.LastName}}</td>
-    </tr>
-  </ng-template>
-  <e-columns>
-    <!-- columns -->
-  </e-columns>
-</ejs-grid>
-```
-
-### ARIA Live Regions
-
-Announce dynamic content changes:
-
-```typescript
-import { Component, ViewChild } from '@angular/core';
-import { GridComponent } from '@syncfusion/ej2-angular-grids';
-
-@Component({
-  selector: 'app-grid',
-  template: `
-    <div>
-      <div role="status" aria-live="polite" aria-atomic="true" class="sr-only">
-        {{announcement}}
-      </div>
-
-      <ejs-grid #grid [dataSource]="data" (recordDoubleClick)="handleRowAction('Row opened')">
-        <e-columns>
-          <!-- columns -->
-        </e-columns>
-      </ejs-grid>
-    </div>
-  `
-})
-export class AppAriaGridComponent {
-
-  handleRowAction(action: string) {
-    this.announcement = action + ' performed';
-    setTimeout(() => this.announcement = '', 1000);
-  }
-}
-```
-
----
-
-## Screen Reader Support
-
-### Test with NVDA/JAWS
-
-1. Install NVDA (free) or JAWS
-2. Enable screen reader
-3. Tab through grid
-4. Verify announcements
-
-### Announce Selection
-
-```typescript
-import { Component, ViewChild, OnInit } from '@angular/core';
-import { GridComponent } from '@syncfusion/ej2-angular-grids';
-
-@Component({
-  selector: 'app-announce-selection',
-  template: `<ejs-grid #grid [dataSource]="data"
-    [selectionSettings]="{ type: 'Multiple', mode: 'Row' }"
-    (rowSelected)="onRowSelected($event)">
-    <e-columns>
-      <!-- columns -->
-    </e-columns>
-  </ejs-grid>`
-})
-export class GridAnnounceSelectionComponent implements OnInit {
-  @ViewChild('grid') gridInstance: GridComponent;
-  data: any[] = [];
-
-  ngOnInit() {
-    this.loadData();
-  }
-
-  loadData() {
-    // Load grid data
-  }
-
-  onRowSelected(args: any) {
-    const announcement = 'Row ' + args.data.OrderID + ' selected';
-  this.announceToScreenReader(announcement);
-}
-
-annonounceToScreenReader(message: string) {
-  const announcement = document.createElement('div');
-  announcement.setAttribute('role', 'status');
-  announcement.setAttribute('aria-live', 'polite');
-  announcement.className = 'sr-only';
-  announcement.textContent = message;
-  document.body.appendChild(announcement);
-  
-  setTimeout(() => announcement.remove(), 1000);
-}
-```
-
-### Describe Complex Cells
-
-```typescript
-// Add descriptions for complex content
-<e-column field="Status" headerText="Status">
-  <ng-template #template let-data>
-    <div>
-      <span [style]="{
-        'background-color': data.Status === 'Active' ? 'green' : 'red',
-        'color': 'white',
-        'padding': '4px 8px',
-        'border-radius': '4px'
-      }"
-      [attr.aria-label]="'Status: ' + data.Status">
-        {{data.Status}}
-      </span>
-    </div>
-  </ng-template>
-</e-column>
-```
-
-### Header Descriptions
-
-```typescript
-<e-column field="Freight" headerText="Freight Cost">
-  <ng-template #template>
-    <div>
-      <span>Freight Cost (USD)</span>
-      <span class="sr-only">Shipping cost in US dollars</span>
-    </div>
-  </ng-template>
-</e-column>
-```
-
----
-
-## Color Contrast
-
-### WCAG AA Requirements
-
-- **Normal text**: 4.5:1 ratio
-- **Large text** (18+ or 14+ bold): 3:1 ratio
-
-### Contrast Check
-
-```typescript
-// ✅ Good contrast (Black on White = 21:1)
-<div [style]="{ 'color': '#000000', 'background-color': '#FFFFFF' }">
-  Text with excellent contrast
-</div>
-
-// ✅ Good for large text (3:1)
-<div [style]="{ 'color': '#0066CC', 'background-color': '#FFFFFF', 'font-size': '18px', 'font-weight': 'bold' }">
-  Large blue text
-</div>
-
-// ❌ Bad contrast (Gray on White = 1.5:1)
-<div [style]="{ 'color': '#CCCCCC', 'background-color': '#FFFFFF' }">
-  Poor contrast text (fail)
-</div>
-```
-
-### Apply to Grid
-
-```typescript
-// Custom theme with good contrast
-const gridStyles = `
-  .e-grid .e-gridcontent td {
-    color: #000000;  /* High contrast */
-    background-color: #FFFFFF;
-  }
-  
-  .e-grid .e-headercell {
-    color: #FFFFFF;
-    background-color: #0066CC;  /* 4.5:1 ratio */
-  }
-  
-  .e-grid .e-selectionbackground {
-    background-color: #0066CC;
-    color: #FFFFFF;
-  }
-`;
-
-<ejs-grid [dataSource]="data">
-  <e-columns>
-    <!-- columns -->
-  </e-columns>
-</ejs-grid>
-```
-
----
-
-## Focus Management
-
-### Visible Focus Indicator
-
-```typescript
-const focusStyles = `
-  .e-grid .e-gridcontent td:focus,
-  .e-grid .e-headercell:focus {
-    outline: 3px solid #4A90E2;
-    outline-offset: 2px;
-  }
-`;
-
-<ejs-grid [dataSource]="data">
-  <e-columns>
-    <!-- columns -->
-  </e-columns>
-</ejs-grid>
-```
-
-### Restore Focus on Dialog Close
-
-```typescript
-import { Component, ViewChild } from '@angular/core';
-import { GridComponent } from '@syncfusion/ej2-angular-grids';
-
-@Component({
-  selector: 'app-grid',
-  template: `
-    <ejs-grid #grid [dataSource]="data" 
-              [editSettings]="{ mode: 'Dialog', allowEditing: true }"
-              (actionBegin)="handleActionBegin($event)"
-              (actionComplete)="handleActionComplete($event)">
-      <e-columns>
-        <!-- columns -->
-      </e-columns>
-    </ejs-grid>
-  `
-})
-export class AppFocusGridComponent {
-  @ViewChild('grid') gridInstance: GridComponent;
-  data = [];
-  previousFocus: any;
-
-  handleActionBegin(args: any) {
-    if (args.requestType === 'beginEdit') {
-      this.previousFocus = document.activeElement;
+  keyPressed(e: KeyboardEventArgs): void {
+    const grid = this.grid as GridComponent;
+    const key = e.key.toLowerCase();
+    switch (key) {
+      case 'n':
+        e.preventDefault();
+        grid.addRecord();
+        break;
+      case 's':
+        if (e.ctrlKey) {
+          e.preventDefault();
+          grid.endEdit();
+        }
+        break;
+      case 'd':
+        if (e.ctrlKey) {
+          e.preventDefault();
+          grid.deleteRecord();
+        }
+        break;
+      case 'a':
+        if (e.ctrlKey) {
+          e.preventDefault();
+          grid.selectRowsByRange(0);
+        }
+        break;
+      case 'g':
+        if (e.ctrlKey) {
+          e.preventDefault();
+          grid.groupColumn('CustomerID');
+        }
+        break;
+      case 'enter':
+      case 'insert':
+      case 'delete':
+      case 'f2':
+        e.preventDefault();
+        e.cancel = true;
+        break;
+      case ' ':
+        if (e.ctrlKey) {
+          e.preventDefault();
+          e.cancel = true;
+        }
+        break;
     }
   }
 
-  handleActionComplete(args: any) {
-    if (args.requestType === 'save') {
-      if (this.previousFocus) {
-        (this.previousFocus as any).focus();
-      }
-    }
+  ngOnInit(): void {
+    this.data = cascadeData;
+    this.editSettings = { allowEditing: true, allowAdding: true, allowDeleting: true };
+    this.toolbar = ['Add', 'Edit', 'Delete', 'Update', 'Cancel'];
+    this.selectionOptions = { type: 'Multiple' };
   }
 }
 ```
 
-### Logical Tab Order
+The source sample also calls `refreshColumns()` in its Enter case and matches the Space key with the string `'" "'`. This reference uses `' '`, the value `KeyboardEvent.key` returns for Space. Test it in your target browsers.
 
-```typescript
-<ejs-grid [dataSource]="data" [editSettings]="{ mode: 'Dialog' }">
-  <e-columns>
-    <e-column field="FirstName" headerText="First Name" width="100" [tabIndex]="0"></e-column>
-    <e-column field="LastName" headerText="Last Name" width="100" [tabIndex]="1"></e-column>
-  </e-columns>
-</ejs-grid>
-```
+## Ensuring Accessibility
 
----
+Open the live accessibility sample from the documentation in a new window to evaluate the grid with accessibility tools. That sample enables paging, searching, toolbar with column chooser, reordering, sorting, filtering (Excel), grouping, editing, row drag and drop, a checkbox column and aggregates. Providers used: `PageService`, `SortService`, `ReorderService`, `FilterService`, `GroupService`, `AggregateService`, `ToolbarService`, `SelectionService`, `RowDDService`, `ColumnChooserService`.
 
-## Accessibility Testing
-
-### Automated Testing with axe DevTools
-
-```typescript
-import { TestBed, ComponentFixture } from '@angular/core/testing';
-
-test('grid should be accessible', async () => {
-  const fixture = TestBed.createComponent(GridComponent);
-  const component = fixture.componentInstance;
-  fixture.detectChanges();
-  
-  const container = fixture.nativeElement;
-  // Use accessibility testing library (e.g., axe-core)
-  // const results = await axe(container);
-  // Verify no accessibility violations
-});
-```
-
-### Manual Testing Checklist
-
-- [ ] All features keyboard accessible
-- [ ] Tab order is logical
-- [ ] Focus indicators visible
-- [ ] No keyboard traps
-- [ ] Color not only differentiator
-- [ ] Contrast ratios met (4.5:1)
-- [ ] Headings properly structured
-- [ ] Labels associated with inputs
-- [ ] Form validation messages clear
-- [ ] Dynamic content announced
-- [ ] Images have alt text
-- [ ] Links have descriptive text
-- [ ] No auto-playing audio/video
-- [ ] Resizable text works
-- [ ] Works with screen readers
-- [ ] Responsive on mobile with zoom
-
-### Browser Extensions for Testing
-
-- **axe DevTools**: Accessibility checker
-- **WAVE**: Web accessibility tool
-- **Lighthouse**: Built-in Chrome audit
-- **NVDA**: Free screen reader (Windows)
-- **JAWS**: Professional screen reader
-
-### Test Report Template
-
-```
-Grid Accessibility Audit - [Date]
-
-✅ Keyboard Navigation
- - All functions accessible
- - Logical tab order
- - No keyboard traps
-
-✅ WCAG 2.2 Compliance
- - Level A: PASSED
- - Level AA: PASSED
-
-✅ Screen Reader Support
- - NVDA: PASSED
- - JAWS: PASSED
-
-✅ Color & Contrast
- - Text: 4.5:1
- - UI Components: 3:1
-
-Notes:
-- [Any issues found]
-```
+For your own application:
+- Run axe-core or accessibility-checker against the rendered page and compare results with the known issues above.
+- Test the keyboard shortcuts listed here with a screen reader such as NVDA or JAWS.
+- Check contrast again after you apply custom CSS or templates.

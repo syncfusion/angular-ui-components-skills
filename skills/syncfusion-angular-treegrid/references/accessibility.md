@@ -145,6 +145,29 @@ export class AppComponent {
 }
 ```
 
+### Tree Keyboard Shortcuts
+
+The TreeGrid adds these shortcuts for expanding and collapsing rows. They need `allowKeyboard` to be on, which is the default.
+
+| Keys | Action |
+|------|--------|
+| Ctrl + Down Arrow | Expands all rows |
+| Ctrl + Up Arrow | Collapses all rows |
+| Ctrl + Shift + Down Arrow | Expands the parent of the focused cell |
+| Ctrl + Shift + Up Arrow | Collapses the parent of the focused cell |
+| Space on the header checkbox | Checks or unchecks all rows, when `showCheckbox` is set |
+
+Arrow Down and Arrow Up move focus to the next visible row. They skip hidden child rows and summary rows. This skipping is off when `enableVirtualization` is on or a `rowTemplate` is set.
+
+The TreeGrid has no plain Left Arrow or Right Arrow shortcut for expanding a row. If your users expect the WAI-ARIA tree pattern, add a custom key handler and call `expandRow` or `collapseRow` from it.
+
+### Tree ARIA State
+
+- Parent rows and their tree cells carry `aria-expanded`, set to `true` or `false`. Leaf rows carry no `aria-expanded`.
+- Hierarchy checkboxes carry `aria-checked`, set to `true`, `false` or `mixed`. See [hierarchy-selection.md](hierarchy-selection.md).
+
+The spec does not confirm the Grid-owned attributes, such as `aria-rowindex` and `aria-colindex`, or the full WCAG 2.1 AA conformance. Test these with a screen reader in your app.
+
 ## Best Practices Summary
 
 1. **ARIA First** - Use semantic HTML and ARIA to describe structure

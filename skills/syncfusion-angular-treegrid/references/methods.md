@@ -39,7 +39,7 @@ Use this methods reference when you need to:
 | `selectRow()` | `selectRow(index, isToggle?)` | `void` | `index: number, isToggle?: boolean` | Select row by index |
 | `selectRows()` | `selectRows(rowIndexes)` | `void` | `rowIndexes: number[]` | Select multiple rows |
 | `selectCell()` | `selectCell(cellIndex, isToggle?)` | `void` | `cellIndex: IIndex, isToggle?: boolean` | Select cell by position |
-| `selectCheckboxes()` | `selectCheckboxes(indexes)` | `void` | `indexes: number[]` | Select checkboxes by row indexes |
+| `selectCheckboxes()` | `selectCheckboxes(indexes)` | `void` | `indexes: number[]` | Check rows by view index. With `hierarchyCheckboxMode: 'hierarchy'`, descendants are checked too. See [hierarchy-selection.md](hierarchy-selection.md). |
 | `clearSelection()` | `clearSelection()` | `void` | - | Deselect all rows/cells |
 | `getSelectedRowIndexes()` | `getSelectedRowIndexes()` | `number[]` | - | Get selected row indexes |
 | `getSelectedRecords()` | `getSelectedRecords()` | `Object[]` | - | Get selected record data |
@@ -52,14 +52,14 @@ Use this methods reference when you need to:
 
 | Method | Signature | Returns | Parameters | Description |
 |--------|-----------|---------|-----------|-------------|
-| `expandAll()` | `expandAll()` | `Promise<Object>` | - | Expand all rows |
-| `expandAtLevel()` | `expandAtLevel(level)` | `Promise<Object>` | `level: number` | Expand all at specific level |
-| `expandByKey()` | `expandByKey(key)` | `Promise<Object>` | `key: Object` | Expand by primary key |
-| `expandRow()` | `expandRow(row, record?, key?, level?)` | `Promise<Object>` | `row: HTMLTableRowElement \| number` | Expand specific row |
-| `collapseAll()` | `collapseAll()` | `Promise<Object>` | - | Collapse all rows |
-| `collapseAtLevel()` | `collapseAtLevel(level)` | `Promise<Object>` | `level: number` | Collapse all at specific level |
-| `collapseByKey()` | `collapseByKey(key)` | `Promise<Object>` | `key: Object` | Collapse by primary key |
-| `collapseRow()` | `collapseRow(row, record?, key?)` | `Promise<Object>` | `row: HTMLTableRowElement` | Collapse specific row |
+| `expandAll()` | `expandAll()` | `void` | - | Expand all rows. See [expand-collapse.md](expand-collapse.md). |
+| `expandAtLevel()` | `expandAtLevel(level)` | `void` | `level: number` | Expand the parents at one level |
+| `expandByKey()` | `expandByKey(key)` | `void` | `key: Object` | Expand the row with a primary key |
+| `expandRow()` | `expandRow(row, record?, key?, level?)` | `void` | `row: HTMLTableRowElement` | Expand specific row. Pass `null` for `row` when you pass `record`. |
+| `collapseAll()` | `collapseAll()` | `void` | - | Collapse all rows |
+| `collapseAtLevel()` | `collapseAtLevel(level)` | `void` | `level: number` | Collapse the parents at one level |
+| `collapseByKey()` | `collapseByKey(key)` | `void` | `key: Object` | Collapse the row with a primary key |
+| `collapseRow()` | `collapseRow(row, record?, key?)` | `void` | `row: HTMLTableRowElement` | Collapse specific row. Pass `null` for `row` when you pass `record`. |
 
 ## Filtering & Sorting Methods
 

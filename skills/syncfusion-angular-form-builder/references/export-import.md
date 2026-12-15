@@ -62,3 +62,11 @@ public schema = {
 ```
 
 This loads the schema so the builder can continue editing the same form definition.
+
+Import a complete schema, including `properties`, `layout`, and `settings`, to continue editing the entire form. File upload is disabled by default; bind `enableFileUploadImport` to `true` to enable it:
+
+```html
+<ejs-form-builder [enableFileUploadImport]="true"></ejs-form-builder>
+```
+
+The import flow validates JSON and schema before applying the changes. Invalid input is rejected and the current form remains available. When importing page, matrix, or dynamic panel structures, preserve the complete layout and property references; see [Interactive Design Features](interactive-design-features.md) and [Matrix and Dynamic Panel](matrix-and-dynamic-panel.md).

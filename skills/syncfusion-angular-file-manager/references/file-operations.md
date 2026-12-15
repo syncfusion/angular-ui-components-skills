@@ -159,7 +159,7 @@ export class AppComponent {
 
 ### Copy and Move
 
-Copy/move via toolbar buttons or context menu:
+Copy/move via Cut/Copy and Paste in the toolbar or context menu (the Move dialog command is covered in the next section):
 
 ```typescript
 // 1. Right-click file → Select "Cut" or "Copy"
@@ -170,6 +170,47 @@ Copy/move via toolbar buttons or context menu:
 
 // No direct API - UI-driven workflow
 ```
+
+### Move Command (Move Dialog)
+
+The **Move** command relocates the selected files and folders to a destination folder chosen in a **Move** dialog, so you do not have to navigate to the destination as with Cut and Paste. It works on files, folders and multiple selections, from the toolbar and the context menu.
+
+**Flow:** select items → choose **Move** (toolbar or context menu) → pick the destination folder in the dialog → click **Move**.
+
+**Dialog rules:**
+- The **Move** button is unavailable when the destination is invalid: the item itself, one of its sub folders, or the folder that already contains it.
+- If the destination has an item with the same name, a duplicate-name prompt appears: choose **Move and rename** or skip.
+- If the dialog has no folders to show, it displays "No folders available".
+
+**Configuration:** `Move` is in the default toolbar and the default file/folder context menu. Add or remove `'Move'` in `toolbarSettings.items`, `contextMenuSettings.file` and `contextMenuSettings.folder`.
+
+```typescript
+public toolbarSettings = {
+  items: ['NewFolder', 'Upload', 'Cut', 'Copy', 'Paste', 'Move', 'Delete', 'Download', 'Rename', 'SortBy', 'Refresh', 'Selection', 'View', 'Details']
+};
+public contextMenuSettings = {
+  file: ['Open', '|', 'Cut', 'Copy', 'Move', '|', 'Delete', 'Download', 'Rename', '|', 'Details'],
+  folder: ['Open', '|', 'Cut', 'Copy', 'Paste', 'Move', '|', 'Delete', 'Rename', 'Download', '|', 'Details']
+};
+
+onBeforeMove(args: any) {
+  // args.cancel = true; // prevents the move
+  console.log(args.itemData, args.path, args.targetPath, args.isCopy);
+}
+onMove(args: any) {
+  console.log('Move response received', args.itemData);
+}
+```
+
+```html
+<ejs-filemanager [ajaxSettings]="ajaxSettings" [toolbarSettings]="toolbarSettings"
+  [contextMenuSettings]="contextMenuSettings"
+  (beforeMove)="onBeforeMove($event)" (move)="onMove($event)"></ejs-filemanager>
+```
+
+**Events:** `beforeMove` fires before the move starts (set `args.cancel = true` to prevent it); `move` fires after the server responds to the move request. Both also fire for Cut/Copy and Paste and for drag and drop (`isCopy` is `true` for Copy), so a handler cannot tell the Move dialog from Cut and Paste. Arguments: `cancel` (`beforeMove` only), `itemData`, `path`, `targetPath` (in `move` with the Move dialog it is the source folder), `targetData`, `isCopy` (`false` for Move). Details: [methods-and-events.md](methods-and-events.md).
+
+The file service provider must support the `move` file operation (see Request/Response Format below). Related: [toolbar-and-context-menu.md](toolbar-and-context-menu.md), [drag-and-drop.md](drag-and-drop.md).
 
 ## Implementation Patterns
 

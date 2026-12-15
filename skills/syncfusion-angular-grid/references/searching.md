@@ -5,6 +5,7 @@
 - [Overview](#overview)
 - [Global Search](#global-search)
 - [Custom Search Configuration](#custom-search-configuration)
+- [Search Modes](#search-modes)
 - [Search with Highlighting](#search-with-highlighting)
 - [Clear Search by External Button](#clear-search-by-external-button)
 
@@ -102,6 +103,81 @@ export class CustomSearchGridComponent {
   }
 }
 ```
+
+## Search Modes
+
+Search modes control when the grid runs a search. Set `searchSettings.mode` to one of two values:
+
+- `Default` — The grid searches only when the user presses Enter or clicks the search button. This is the default. Use it for large data sets, because each keystroke does not trigger a search.
+- `Immediate` — The grid searches while the user types. Set `searchSettings.immediateModeDelay` in milliseconds to wait after the last keystroke before the search runs. Use it for small data sets or when users expect instant feedback.
+
+| Property | Accepted values | Behavior |
+|---|---|---|
+| `searchSettings.mode` | `Default`, `Immediate` | Waits for Enter, or searches while typing. |
+| `searchSettings.immediateModeDelay` | Number, milliseconds | Delay before the search runs in `Immediate` mode. |
+
+The example below switches the mode with a dropdown. Selecting **Immediate** sets a 1500 ms delay. Selecting **Default** removes the delay. The example assigns a new `searchSettings` object on each change, as the docs example does.
+
+```typescript
+import { Component } from '@angular/core';
+import { ChangeEventArgs, DropDownListModule } from '@syncfusion/ej2-angular-dropdowns';
+import { GridModule, SearchService, SearchSettingsModel, ToolbarItems, ToolbarService } from '@syncfusion/ej2-angular-grids';
+import { orderData } from './datasource';
+
+@Component({
+  imports: [GridModule, DropDownListModule],
+  providers: [SearchService, ToolbarService],
+  standalone: true,
+  selector: 'app-search-mode-grid',
+  template: `
+    <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
+      <label for="searchMode">Search Mode</label>
+      <ejs-dropdownlist id="searchMode" [dataSource]="searchModes" [fields]="ddlFields"
+                        value="Default" (change)="searchModeChange($event)" width="140px"></ejs-dropdownlist>
+    </div>
+    <ejs-grid [dataSource]="data" [toolbar]="toolbarOptions" [searchSettings]="searchSettings" height="273" width="100%">
+      <e-columns>
+        <e-column field="OrderID" headerText="Order ID" textAlign="Right" width="90"></e-column>
+        <e-column field="CustomerID" headerText="Customer ID" width="100"></e-column>
+        <e-column field="EmployeeID" headerText="Employee ID" textAlign="Right" width="80"></e-column>
+        <e-column field="ShipCity" headerText="Ship City" width="100"></e-column>
+        <e-column field="ShipCountry" headerText="Ship Country" width="100"></e-column>
+        <e-column field="ShipName" headerText="Ship Name" width="120"></e-column>
+      </e-columns>
+    </ejs-grid>
+  `
+})
+export class SearchModeGridComponent {
+  data = orderData;
+  toolbarOptions: ToolbarItems[] = ['Search'];
+
+  searchModes = [
+    { text: 'Default', value: 'Default' },
+    { text: 'Immediate', value: 'Immediate' }
+  ];
+  ddlFields = { text: 'text', value: 'value' };
+
+  searchSettings: SearchSettingsModel = { mode: 'Default' };
+
+  searchModeChange(args: ChangeEventArgs): void {
+    const mode = args.value as 'Default' | 'Immediate';
+    this.searchSettings = mode === 'Immediate'
+      ? { mode, immediateModeDelay: 1500 }
+      : { mode };
+  }
+}
+```
+
+Bootstrap the standalone component in `main.ts`:
+
+```typescript
+import { bootstrapApplication } from '@angular/platform-browser';
+import { SearchModeGridComponent } from './app/search-mode-grid.component';
+
+bootstrapApplication(SearchModeGridComponent).catch((err) => console.error(err));
+```
+
+Use `Immediate` when users expect results while they type. The delay sets how long the grid waits after a keystroke. The docs example uses 1500 ms.
 
 ## Search with Highlighting
 

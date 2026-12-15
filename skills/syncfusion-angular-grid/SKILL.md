@@ -73,10 +73,11 @@ Grid's inbuilt API (137+ methods, 65+ events, 95+ properties) requires strict ad
 
 ### Getting Started & Setup
 📄 **Read:** [references/getting-started.md](references/getting-started.md)
-- Installation and package setup
-- Basic grid initialization
-- CSS imports and themes
-- Minimal working example
+- Syncfusion CLI quick start (`sf new ... --template grid`)
+- Manual setup with the Angular CLI and standalone components
+- Package install and Material 3 theme CSS import
+- Angular and browser version support
+- License registration and troubleshooting
 
 ### Data Management
 📄 **Read:** [references/data-binding.md](references/data-binding.md)
@@ -84,6 +85,10 @@ Grid's inbuilt API (137+ methods, 65+ events, 95+ properties) requires strict ad
 - Data source configuration
 - API integration
 - Real-time data updates
+
+📄 **Read:** [references/highlight-changes.md](references/highlight-changes.md)
+- Flash cells when values change (`enableHighlightOnDataChange`)
+- `highlightSettings`, `flashCells`, and the flash CSS classes and variables
 
 ### Column Configuration
 📄 **Read:** [references/columns.md](references/columns.md)
@@ -94,13 +99,21 @@ Grid's inbuilt API (137+ methods, 65+ events, 95+ properties) requires strict ad
 
 **Related — Advanced Column Features:**  
 📄 **Read:** [references/context-menu.md](references/context-menu.md) (context menu for columns)
+📄 **Read:** [references/columns.md#column-menu](references/columns.md#column-menu) (column menu items and events)
+📄 **Read:** [references/columns.md#column-resizing](references/columns.md#column-resizing) (resize modes, limits and events)
+📄 **Read:** [references/columns.md#column-reorder](references/columns.md#column-reorder) (reorder methods and drag events)
+📄 **Read:** [references/columns.md#column-templates-headers-and-spanning](references/columns.md#column-templates-headers-and-spanning) (column templates, header templates, stacked headers, column spanning)
+📄 **Read:** [references/columns.md#foreign-key-column](references/columns.md#foreign-key-column) (foreign key columns, editing, filtering, remote data)
 
 ### Row Management & Templates
 📄 **Read:** [references/row.md](references/row.md)
 - Row properties and events
 - Row templates
 - Detail row templates
-- Row spanning
+- Row number column (`type="RowNumber"`, read-only, renumbers on paging, sorting, filtering and grouping)
+
+📄 **Read:** [references/row.md#row-spanning](references/row.md#row-spanning)
+- Row spanning with `enableRowSpan` and `queryCellInfo`
 
 ### Selection & Interaction
 📄 **Read:** [references/selection.md](references/selection.md)
@@ -115,6 +128,13 @@ Grid's inbuilt API (137+ methods, 65+ events, 95+ properties) requires strict ad
 - Excel-like filtering
 - Custom filters
 - Programmatic filtering
+
+📄 **Read:** [references/advanced-filtering.md](references/advanced-filtering.md)
+- Query Builder dialog with `and`/`or` conditions
+- Initial filter rule
+- Advanced filter events and methods
+
+> ⚠️ **CRITICAL:** Advanced filtering needs `AdvancedFilterService` and `ToolbarService`, plus `'AdvancedFilter'` in `toolbar`. Without them nothing appears and no error is thrown.
 
 📄 **Read:** [references/sorting.md](references/sorting.md)
 - Single and multi-column sorting
@@ -152,6 +172,11 @@ Grid's inbuilt API (137+ methods, 65+ events, 95+ properties) requires strict ad
 - Custom aggregate functions
 - Footer aggregates
 
+📄 **Read:** [references/status-bar.md](references/status-bar.md)
+- Status bar panels: total, filtered and selected row counts
+- Selected cell aggregates (needs cell selection)
+- `valueFormatter`, custom panels and `getStatusPanel(key)`
+
 ### Export & Reporting
 📄 **Read:** [references/excel-export.md](references/excel-export.md)
 - Export to Excel formats
@@ -184,6 +209,26 @@ Grid's inbuilt API (137+ methods, 65+ events, 95+ properties) requires strict ad
 - Copy/paste functionality
 - Clipboard events
 - Clipboard selection management
+
+### Tool Panel, Column Chooser, Formula and Row Drag and Drop
+📄 **Read:** [references/tool-panel.md](references/tool-panel.md)
+- Side bar with Columns, Filters, Edit and Custom panels
+- `enableToolPanel` and `toolPanelSettings`
+- Required services for each panel
+
+> ⚠️ **CRITICAL:** The tool panel needs `SideBarService` in `providers`. A missing service causes no error.
+
+📄 **Read:** [references/column-chooser.md](references/column-chooser.md)
+- `showColumnChooser` and the `'ColumnChooser'` toolbar item
+- `showInColumnChooser`, `openColumnChooser`, search options
+
+📄 **Read:** [references/formula.md](references/formula.md)
+- Spreadsheet-style formulas with `allowFormula` and `FormulaService`
+- `formulaSettings`, cell references, ranges, built-in functions
+
+📄 **Read:** [references/row-drag-and-drop.md](references/row-drag-and-drop.md)
+- Reorder rows, move rows between grids, drop into other components
+- `allowRowDragAndDrop`, `rowDropSettings.targetID`, drag events and limitations
 
 ### Advanced Column Features
 📄 **Read:** [references/frozen.md](references/frozen.md)
@@ -223,7 +268,7 @@ Grid's inbuilt API (137+ methods, 65+ events, 95+ properties) requires strict ad
 | < 1,000 | `allowPaging` | `Page` module |
 | 1K – 100K | `enableVirtualization` + `height` | `VirtualScroll`, no paging |
 | Continuous | `enableInfiniteScrolling` + `height` | `InfiniteScroll` |
-| 100K+ grouped | `enableVirtualization` + `lazyLoadGrouping` | `VirtualScroll`, `Group` |
+| 100K+ grouped | `enableVirtualization` + `groupSettings.enableLazyLoading` | `VirtualScroll`, `Group` |
 
 📄 **Read:** [references/hierarchy-grid.md](references/hierarchy-grid.md)
 - Master-detail grids

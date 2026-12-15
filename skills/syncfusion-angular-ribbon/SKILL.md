@@ -71,6 +71,7 @@ The **Syncfusion Angular Ribbon** is a professional command interface component 
 - Switching between layouts
 - Item size allowances and configuration
 - Responsive resizing behavior
+- Overflow priority for items (`overflowPriority`, `RibbonOverflowPriority` values, overflow/restore order, group `priority` difference)
 - Layout examples and best practices
 
 ### File Menu and Backstage Views
@@ -304,6 +305,7 @@ export class AppComponent {
 | `activeSize` | RibbonItemSize | `'Medium'` | Current display size of item |
 | `disabled` | boolean | `false` | Disable item to prevent user interaction |
 | `displayOptions` | DisplayMode | `'Auto'` | Control display (Auto, Classic, Simplified, Overflow) |
+| `overflowPriority` | RibbonOverflowPriority | `OverflowFirst` (5) | Order items move into overflow in Simplified layout when a group has `enableGroupOverflow` (`Critical`=1, `High`=2, `Medium`=3, `Low`=4, `OverflowFirst`=5); invalid values fall back to `OverflowFirst`. See [layouts.md](references/layouts.md#overflow-priority-for-items) |
 | `cssClass` | string | `''` | Custom CSS class for item styling |
 | `keyTip` | string | `''` | Keyboard shortcut keytip for item |
 | `ribbonTooltipSettings` | TooltipSettingsModel | `null` | Tooltip configuration (id, title, content, iconCss, cssClass) |

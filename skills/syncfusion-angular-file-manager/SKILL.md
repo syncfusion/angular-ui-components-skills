@@ -69,6 +69,7 @@ Use the File Manager component when you need to:
 ### File Operations
 📄 **Read:** [references/file-operations.md](references/file-operations.md)
 - Core operations: read, create, delete, rename, upload, download, copy, move
+- Move command: Move dialog, `Move` toolbar/context menu item, `beforeMove`/`move` events and arguments
 - File system provider configuration
 - Server integration patterns
 - Custom file providers (Google Drive, Amazon S3, Azure)

@@ -250,6 +250,37 @@ public data = [
 - Selection events and APIs
 - Programmatic selection
 
+📄 **Read:** [references/hierarchy-selection.md](references/hierarchy-selection.md)
+- Parent and child checkbox cascade (`self`, `hierarchy`, `filteredHierarchy`)
+- Tri-state parent rows and `checkboxChange`
+- Selecting checkboxes from code
+
+### Hierarchy and Tree Behaviour
+📄 **Read:** [references/expand-collapse.md](references/expand-collapse.md)
+- Expand and collapse rows, levels, and keys
+- Cancelable `expanding` and `collapsing` events
+- Keyboard shortcuts for expanding and collapsing
+
+📄 **Read:** [references/load-on-demand.md](references/load-on-demand.md)
+- Remote root loading and child fetch on expand
+- `hasChildMapping`, `loadChildOnDemand`, and custom binding
+
+📄 **Read:** [references/indent-outdent.md](references/indent-outdent.md)
+- Indent and outdent methods, prerequisites, and toolbar items
+- Cancelable indent and outdent events
+
+📄 **Read:** [references/immutable-mode.md](references/immutable-mode.md)
+- Row reuse with `enableImmutableMode`
+- CRUD and drag-drop behaviour with primary keys
+
+📄 **Read:** [references/dom-virtualization.md](references/dom-virtualization.md)
+- `enableDomVirtualization` and `domVirtualizationSettings`
+- Comparison with virtual and infinite scrolling
+
+📄 **Read:** [references/logger.md](references/logger.md)
+- Console messages for missing hierarchy mappings
+- Rewritten Grid warnings
+
 ### Paging
 📄 **Read:** [references/paging.md](references/paging.md)
 - Pagination configuration

@@ -11,6 +11,13 @@
 - [Column Selection](#column-selection)
 - [Checkbox Selection](#checkbox-selection)
 - [Selection Events](#selection-events)
+- [Selection Types and Multi-Select Keys](#selection-types-and-multi-select-keys)
+- [Selection Mode Example](#selection-mode-example)
+- [Touch Interaction](#touch-interaction)
+- [Toggle Selection](#toggle-selection)
+- [Clear Selection](#clear-selection)
+- [Persist Selection](#persist-selection)
+- [See Also](#see-also)
 
 ## When to Use This Skill
 
@@ -557,3 +564,314 @@ onColumnDeselected(args: any): void {
   console.log('Column deselected', args.column);
 }
 ```
+
+
+---
+
+## Selection Types and Multi-Select Keys
+
+Set `selectionSettings.type` to choose how many items a user can select:
+
+- `Single`: one row, cell, or column at a time.
+- `Multiple`: several rows, cells, or columns.
+
+With `Multiple`, users combine selections with the keyboard:
+
+- CTRL + click selects or deselects separate rows, cells, or columns.
+- SHIFT + click selects the range between two points.
+
+To turn selection off, set `[allowSelection]="false"`. The Selection module loads by default, so you do not inject a selection service.
+
+```typescript
+import { Component, OnInit, ViewChild } from '@angular/core';
+import { DropDownListModule } from '@syncfusion/ej2-angular-dropdowns';
+import { ChangeEventArgs } from '@syncfusion/ej2-dropdowns';
+import { GridComponent, GridModule, SelectionSettingsModel, SelectionType } from '@syncfusion/ej2-angular-grids';
+import { data } from './datasource';
+
+@Component({
+  imports: [GridModule, DropDownListModule],
+  standalone: true,
+  selector: 'app-root',
+  template: `
+    <div style="display: flex">
+      <label style="padding: 5px 5px 0 0">Choose selection type:</label>
+      <ejs-dropdownlist index="0" width="150" [dataSource]="dropdownData" (change)="valueChange($event)"></ejs-dropdownlist>
+    </div>
+    <div style="padding: 5px 0 0 0">
+      <ejs-grid #grid [dataSource]="data" [selectionSettings]="selectionOptions" height="295px">
+        <e-columns>
+          <e-column field="OrderID" headerText="Order ID" textAlign="Right" width="120"></e-column>
+          <e-column field="CustomerID" headerText="Customer ID" width="150"></e-column>
+          <e-column field="ShipCity" headerText="Ship City" width="150"></e-column>
+          <e-column field="ShipName" headerText="Ship Name" width="150"></e-column>
+        </e-columns>
+      </ejs-grid>
+    </div>`
+})
+export class AppComponent implements OnInit {
+  public data?: object[];
+  @ViewChild('grid') public grid?: GridComponent;
+  public selectionOptions?: SelectionSettingsModel;
+  public dropdownData: object[] = [
+    { text: 'Single', value: 'Single' },
+    { text: 'Multiple', value: 'Multiple' }
+  ];
+
+  ngOnInit(): void {
+    this.data = data;
+  }
+
+  valueChange(args: ChangeEventArgs): void {
+    (this.grid as GridComponent).selectionSettings.type = args.value as SelectionType;
+  }
+}
+```
+
+---
+
+## Selection Mode Example
+
+`selectionSettings.mode` accepts three values:
+
+- `Row`: row selection only (default).
+- `Cell`: cell selection only.
+- `Both`: row and cell selection together.
+
+This example changes the mode at run time with a DropDownList.
+
+```typescript
+import { Component, OnInit, ViewChild } from '@angular/core';
+import { DropDownListModule } from '@syncfusion/ej2-angular-dropdowns';
+import { ChangeEventArgs } from '@syncfusion/ej2-dropdowns';
+import { GridComponent, GridModule, SelectionMode } from '@syncfusion/ej2-angular-grids';
+import { data } from './datasource';
+
+@Component({
+  imports: [GridModule, DropDownListModule],
+  standalone: true,
+  selector: 'app-root',
+  template: `
+    <div style="display: flex">
+      <label style="padding: 5px 5px 0 0">Choose selection mode:</label>
+      <ejs-dropdownlist index="0" width="150" [dataSource]="dropdownData" (change)="valueChange($event)"></ejs-dropdownlist>
+    </div>
+    <div style="padding: 5px 0 0 0">
+      <ejs-grid #grid [dataSource]="data" height="295px">
+        <e-columns>
+          <e-column field="OrderID" headerText="Order ID" textAlign="Right" width="120"></e-column>
+          <e-column field="CustomerID" headerText="Customer ID" width="150"></e-column>
+          <e-column field="ShipCity" headerText="Ship City" width="150"></e-column>
+          <e-column field="ShipName" headerText="Ship Name" width="150"></e-column>
+        </e-columns>
+      </ejs-grid>
+    </div>`
+})
+export class AppComponent implements OnInit {
+  public data?: object[];
+  @ViewChild('grid') public grid?: GridComponent;
+  public dropdownData: object[] = [
+    { text: 'Row', value: 'Row' },
+    { text: 'Cell', value: 'Cell' },
+    { text: 'Both', value: 'Both' }
+  ];
+
+  ngOnInit(): void {
+    this.data = data;
+  }
+
+  valueChange(args: ChangeEventArgs): void {
+    (this.grid as GridComponent).selectionSettings.mode = args.value as SelectionMode;
+  }
+}
+```
+
+---
+
+## Touch Interaction
+
+On touch devices the grid selects with taps:
+
+- Single row: tap a row to select it.
+- Multiple rows: tap a row, then tap the popup that appears. Tap more rows to add them.
+- Multiple rows or cells: tap the popup to enter multi-select mode, then tap the rows or cells you want.
+
+Multi-selection needs `type: 'Multiple'`.
+
+---
+
+## Toggle Selection
+
+Set `selectionSettings.enableToggle` to `true` so a click on a selected item deselects it and a click on an unselected item selects it. It works for rows, cells, and columns.
+
+```typescript
+import { Component, OnInit, ViewChild } from '@angular/core';
+import { SwitchModule } from '@syncfusion/ej2-angular-buttons';
+import { DropDownListModule } from '@syncfusion/ej2-angular-dropdowns';
+import { ChangeEventArgs } from '@syncfusion/ej2-dropdowns';
+import { GridComponent, GridModule, SelectionMode, SelectionSettingsModel } from '@syncfusion/ej2-angular-grids';
+import { data } from './datasource';
+
+interface SwitchChangeArgs { checked: boolean; }
+
+@Component({
+  imports: [GridModule, SwitchModule, DropDownListModule],
+  standalone: true,
+  selector: 'app-root',
+  template: `
+    <div style="display: flex">
+      <label style="padding: 5px 5px 0 0">Choose selection mode:</label>
+      <ejs-dropdownlist index="0" width="150" [dataSource]="dropdownData" (change)="valueChange($event)"></ejs-dropdownlist>
+    </div>
+    <div style="padding: 5px 0">
+      <label>Enable/Disable toggle selection</label>
+      <ejs-switch [checked]="true" (change)="toggleSelection($event)"></ejs-switch>
+    </div>
+    <ejs-grid #grid [dataSource]="data" [selectionSettings]="selectionOptions" height="270px">
+      <e-columns>
+        <e-column field="OrderID" headerText="Order ID" textAlign="Right" width="120"></e-column>
+        <e-column field="CustomerID" headerText="Customer ID" width="150"></e-column>
+        <e-column field="ShipCity" headerText="Ship City" width="150"></e-column>
+        <e-column field="ShipName" headerText="Ship Name" width="150"></e-column>
+      </e-columns>
+    </ejs-grid>`
+})
+export class AppComponent implements OnInit {
+  public data?: object[];
+  @ViewChild('grid') public grid?: GridComponent;
+  public selectionOptions?: SelectionSettingsModel;
+  public dropdownData: object[] = [
+    { text: 'Row', value: 'Row' },
+    { text: 'Cell', value: 'Cell' },
+    { text: 'Both', value: 'Both' }
+  ];
+
+  ngOnInit(): void {
+    this.data = data;
+    this.selectionOptions = { type: 'Multiple', enableToggle: true };
+  }
+
+  toggleSelection(args: SwitchChangeArgs): void {
+    (this.grid as GridComponent).selectionSettings.enableToggle = args.checked;
+  }
+
+  valueChange(args: ChangeEventArgs): void {
+    (this.grid as GridComponent).selectionSettings.mode = args.value as SelectionMode;
+  }
+}
+```
+
+Notes:
+
+- With multi-selection, the first click on a selected row (without CTRL) clears the multi-selection. A second click on the same row deselects it.
+- `checkboxOnly: true` limits row and cell selection to checkbox clicks. Users cannot select by clicking the row itself.
+
+---
+
+## Clear Selection
+
+`clearSelection()` clears selected rows, cells, and columns. To clear one kind, use:
+
+- `clearRowSelection()`
+- `clearCellSelection()`
+- `clearColumnSelection()`
+
+In `Both` mode, the order of calls decides which kind clears first.
+
+```typescript
+import { Component, OnInit, ViewChild } from '@angular/core';
+import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { GridComponent, GridModule, PageService, PageSettingsModel, SelectionSettingsModel } from '@syncfusion/ej2-angular-grids';
+import { data } from './datasource';
+
+@Component({
+  imports: [GridModule, ButtonModule],
+  providers: [PageService],
+  standalone: true,
+  selector: 'app-root',
+  template: `
+    <button ejs-button (click)="click()">Clear Selection</button>
+    <div style="padding: 20px 0 0 0">
+      <ejs-grid #grid [dataSource]="data" [allowPaging]="true" [selectionSettings]="selectionOptions" [pageSettings]="pageOptions">
+        <e-columns>
+          <e-column field="OrderID" headerText="Order ID" textAlign="Right" width="120"></e-column>
+          <e-column field="CustomerID" headerText="Customer ID" width="120"></e-column>
+          <e-column field="ShipCountry" headerText="Ship Country" width="130"></e-column>
+          <e-column field="Freight" headerText="Freight" format="C2" width="100"></e-column>
+        </e-columns>
+      </ejs-grid>
+    </div>`
+})
+export class AppComponent implements OnInit {
+  public data?: object[];
+  public selectionOptions?: SelectionSettingsModel;
+  public pageOptions?: PageSettingsModel;
+  @ViewChild('grid') public grid?: GridComponent;
+
+  ngOnInit(): void {
+    this.data = data;
+    this.selectionOptions = { mode: 'Both', allowColumnSelection: true, type: 'Multiple' };
+    this.pageOptions = { pageSize: 5 };
+  }
+
+  click(): void {
+    (this.grid as GridComponent).clearSelection();
+  }
+}
+```
+
+---
+
+## Persist Selection
+
+Set `selectionSettings.persistSelection` to `true` to keep selected items through paging, sorting, filtering, and refresh.
+
+Requirements and limits:
+
+- Mark one column with `isPrimaryKey="true"`. The grid uses it to identify selected records.
+- It does not support cell selection.
+- It works only with `type: 'Multiple'`.
+
+```typescript
+import { Component, OnInit } from '@angular/core';
+import { GridModule, PageService, PageSettingsModel, SelectionSettingsModel } from '@syncfusion/ej2-angular-grids';
+import { data } from './datasource';
+
+@Component({
+  imports: [GridModule],
+  providers: [PageService],
+  standalone: true,
+  selector: 'app-root',
+  template: `
+    <ejs-grid [dataSource]="data" [allowPaging]="true" [pageSettings]="pageOptions" [selectionSettings]="selectionOptions" height="290px">
+      <e-columns>
+        <e-column field="OrderID" headerText="Order ID" isPrimaryKey="true" textAlign="Right" width="120"></e-column>
+        <e-column field="CustomerID" headerText="Customer ID" width="150"></e-column>
+        <e-column field="ShipCity" headerText="Ship City" width="150"></e-column>
+        <e-column field="ShipName" headerText="Ship Name" width="150"></e-column>
+      </e-columns>
+    </ejs-grid>`
+})
+export class AppComponent implements OnInit {
+  public data?: object[];
+  public selectionOptions?: SelectionSettingsModel;
+  public pageOptions?: PageSettingsModel = { pageSize: 5 };
+
+  ngOnInit(): void {
+    this.data = data;
+    this.selectionOptions = { type: 'Multiple', mode: 'Row', persistSelection: true };
+  }
+}
+```
+
+---
+
+## See Also
+
+- Animate selected row
+- Disable row selection on context menu click
+- Retrieve selected records
+- Prevent tab focus inside the grid
+- Select the first row after refresh
+- Select multiple rows at initial render
+- Cancel selection when adding a new record

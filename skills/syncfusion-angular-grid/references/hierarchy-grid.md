@@ -186,3 +186,7 @@ export class NestedHierarchyGridComponent implements OnInit {
   }
 }
 ```
+
+## Related: detail template
+
+For custom (non-grid) detail content, `detailRowModule.expand/collapse/expandAll/collapseAll` and the `detailDataBound` event, see [row.md](row.md#detail-templates). Both approaches need `DetailRowService`.

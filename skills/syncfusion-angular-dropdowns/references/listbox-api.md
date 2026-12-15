@@ -134,6 +134,18 @@ fields: FieldSettingsModel = {
 
 ---
 
+### enableVirtualization
+**Type:** `boolean`  
+**Default:** `false`
+
+Renders only the items in the visible viewport and recycles DOM nodes while scrolling. Takes effect only when `height` is also set. Requires `ListBoxComponent.Inject(VirtualScroll)`. See [listbox-virtualization.md](listbox-virtualization.md).
+
+```html
+<ejs-listbox [dataSource]="data" height="300px" [enableVirtualization]="true"></ejs-listbox>
+```
+
+---
+
 ### filterBarPlaceholder
 **Type:** `string`  
 **Default:** `null`

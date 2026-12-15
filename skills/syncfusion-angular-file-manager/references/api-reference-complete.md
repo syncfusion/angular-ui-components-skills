@@ -201,7 +201,8 @@ destroy(): void
 | `beforeRename` | RenameEventArgs | Fires **before** renaming a file/folder (can prevent rename) |
 | `beforeFolderCreate` | FolderCreateEventArgs | Fires **before** creating a folder (can prevent creation) |
 | `folderCreate` | FolderCreateEventArgs | Fires **after** successfully creating a folder |
-| `beforeMove` | MoveEventArgs | Fires **before** moving a file/folder (cut/paste) |
+| `beforeMove` | MoveEventArgs | Fires **before** a move: the Move dialog command, Cut/Copy and Paste, or drag and drop (set `args.cancel = true` to prevent) |
+| `move` | MoveEventArgs | Fires **after** a move completes (same arguments except `cancel`) |
 
 ### Drag and Drop Events
 
@@ -605,6 +606,7 @@ toolbarSettings = {
     'Cut', 
     'Copy', 
     'Paste',
+    'Move',
     'Delete', 
     'Download', 
     'Rename', 
@@ -622,8 +624,8 @@ toolbarSettings = {
 
 ```typescript
 contextMenuSettings = {
-  file: ['Open', '|', 'Cut', 'Copy', '|', 'Delete', 'Rename', '|', 'Details'],
-  folder: ['Open', '|', 'Cut', 'Copy', 'Paste', '|', 'Delete', 'Rename', '|', 'Details'],
+  file: ['Open', '|', 'Cut', 'Copy', 'Move', '|', 'Delete', 'Rename', '|', 'Details'],
+  folder: ['Open', '|', 'Cut', 'Copy', 'Paste', 'Move', '|', 'Delete', 'Rename', '|', 'Details'],
   layout: ['SortBy', 'View', 'Refresh', '|', 'Paste', '|', 'NewFolder', 'Upload', '|', 'Details', '|', 'SelectAll'],
   visible: true
 };

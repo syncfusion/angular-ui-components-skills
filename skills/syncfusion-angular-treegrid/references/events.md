@@ -45,7 +45,7 @@ Use events when you need to:
 | `cellSelected` | `EmitType<CellSelectEventArgs>` | `cellIndex, data, cell` | No | Fires after cell selection |
 | `cellDeselecting` | `EmitType<CellDeselectEventArgs>` | `cellIndex, data` | Yes | Fires before cell deselection |
 | `cellDeselected` | `EmitType<CellDeselectEventArgs>` | `cellIndex, data` | No | Fires after cell deselection |
-| `checkboxChange` | `EmitType<CheckBoxChangeEventArgs>` | `rowIndex, rowData` | Yes | Fires on checkbox toggle |
+| `checkboxChange` | `EmitType<CheckBoxChangeEventArgs>` | `checked, target, rowElement, rowData` | Yes | Fires when a hierarchy or header checkbox is toggled. See [hierarchy-selection.md](hierarchy-selection.md). |
 
 ## Expand/Collapse Events
 

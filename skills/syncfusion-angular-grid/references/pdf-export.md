@@ -8,6 +8,16 @@
 - [PDF Export Options](#pdf-export-options)
 - [Custom Headers and Footers](#custom-headers-and-footers)
 - [Exporting with Templates](#exporting-with-templates)
+- [Setup](#setup)
+- [Show Spinner While Exporting](#show-spinner-while-exporting)
+- [Custom Data Source](#custom-data-source)
+- [Custom Aggregate Export](#custom-aggregate-export)
+- [Cell and Row Spanning](#cell-and-row-spanning)
+- [Merge Duplicate Cells](#merge-duplicate-cells)
+- [Custom Date Format](#custom-date-format)
+- [Exporting Multiple Grids](#exporting-multiple-grids)
+- [Exporting Hierarchy Grid](#exporting-hierarchy-grid)
+- [Remove Header Row](#remove-header-row)
 
 ## When to Use This Skill
 
@@ -304,4 +314,299 @@ export class PdfTemplateGridComponent {
     this.grid.pdfExport(pdfExportProperties);
   }
 }
+```
+
+
+## Setup
+
+PDF export needs three things:
+1. Inject `PdfExportService` in the component `providers`.
+2. Set `[allowPdfExport]="true"`.
+3. Call `pdfExport()`.
+
+```typescript
+import { Component, ViewChild } from '@angular/core';
+import { GridComponent, GridModule, PdfExportService, ToolbarItems, ToolbarService } from '@syncfusion/ej2-angular-grids';
+import { ClickEventArgs } from '@syncfusion/ej2-angular-navigations';
+import { data } from './datasource';
+
+@Component({
+  standalone: true,
+  imports: [GridModule],
+  providers: [PdfExportService, ToolbarService],
+  selector: 'app-root',
+  template: `<ejs-grid #grid id="Grid" [dataSource]="data" [toolbar]="toolbarOptions"
+               height="272px" [allowPdfExport]="true" (toolbarClick)="toolbarClick($event)">
+    <e-columns>
+      <e-column field="OrderID" headerText="Order ID" textAlign="Right" width="120"></e-column>
+      <e-column field="CustomerID" headerText="Customer ID" width="150"></e-column>
+    </e-columns>
+  </ejs-grid>`
+})
+export class AppComponent {
+  @ViewChild('grid') grid?: GridComponent;
+  data = data;
+  toolbarOptions: ToolbarItems[] = ['PdfExport'];
+
+  toolbarClick(args: ClickEventArgs): void {
+    if (args.item.id === 'Grid_pdfexport') {   // grid id + _ + toolbar item name
+      this.grid?.pdfExport();
+    }
+  }
+}
+```
+
+## Show Spinner While Exporting
+
+Call `showSpinner()` before `pdfExport()`. Call `hideSpinner()` in the `pdfExportComplete` event.
+
+```typescript
+toolbarClick(args: ClickEventArgs): void {
+  if (args.item.id === 'Grid_pdfexport') {
+    this.grid?.showSpinner();
+    this.grid?.pdfExport();
+  }
+}
+pdfExportComplete(): void {
+  this.grid?.hideSpinner();
+}
+```
+
+```html
+<ejs-grid #grid id="Grid" [dataSource]="data" [toolbar]="toolbarOptions" [allowPdfExport]="true"
+          (pdfExportComplete)="pdfExportComplete()" (toolbarClick)="toolbarClick($event)">
+```
+
+## Custom Data Source
+
+Set `dataSource` in `PdfExportProperties` to export data that is not bound to the grid. Records must use the same field names as the grid columns, because the export maps values by column `field`.
+
+```typescript
+toolbarClick(args: ClickEventArgs): void {
+  if (args.item.id === 'Grid_pdfexport') {
+    const pdfExportProperties: PdfExportProperties = { dataSource: changedData };
+    this.grid?.pdfExport(pdfExportProperties);
+  }
+}
+```
+
+## Custom Aggregate Export
+
+Set the aggregate column `type` to `Custom` and give it a `customAggregate` function. The function receives an object with a `result` array or the plain array. Handle both.
+
+```typescript
+import { AggregateService, PdfExportService, ToolbarService } from '@syncfusion/ej2-angular-grids';
+
+// providers: [PdfExportService, ToolbarService, AggregateService]
+customAggregateFn = (customData: object[] | { result?: object[] }) => {
+  let rows: object[] = [];
+  if ('result' in customData && Array.isArray(customData.result)) {
+    rows = customData.result;
+  } else if (Array.isArray(customData)) {
+    rows = customData;
+  }
+  const brazilCount = rows.filter((item: any) => item.ShipCountry === 'Brazil').length;
+  return `Brazil count: ${brazilCount}`;
+};
+```
+
+```html
+<e-aggregates>
+  <e-aggregate>
+    <e-columns>
+      <e-column columnName="ShipCountry" type="Custom" [customAggregate]="customAggregateFn">
+        <ng-template #footerTemplate let-data>{{ data.Custom }}</ng-template>
+      </e-column>
+    </e-columns>
+  </e-aggregate>
+</e-aggregates>
+```
+
+## Cell and Row Spanning
+
+Set `rowSpan` and `colSpan` on the `queryCellInfo` args to span cells in the grid. Repeat them in `pdfQueryCellInfo`. In that event, set `args.cell.rowSpan` for row spans and `args.colSpan` for column spans.
+
+```typescript
+import { Column, PdfQueryCellInfoEventArgs, QueryCellInfoEventArgs } from '@syncfusion/ej2-angular-grids';
+
+queryCellInfoEvent(args: QueryCellInfoEventArgs): void {
+  const id = (args.data as any).OrderID;
+  const field = (args.column as Column).field;
+  if (id === 10248 && field === 'CustomerID') { args.rowSpan = 2; }
+  if (id === 10250 && field === 'CustomerID') { args.colSpan = 2; }
+}
+
+pdfQueryCellInfo(args: PdfQueryCellInfoEventArgs): void {
+  const id = (args.data as any).OrderID;
+  const field = (args.column as Column).field;
+  if (id === 10248 && field === 'CustomerID') { (args.cell as { rowSpan?: number }).rowSpan = 2; }
+  if (id === 10250 && field === 'CustomerID') { args.colSpan = 2; }
+}
+```
+
+Bind both: `(queryCellInfo)="queryCellInfoEvent($event)" (pdfQueryCellInfo)="pdfQueryCellInfo($event)"`. Add `gridLines="Both"` to make the spans visible.
+
+Note: `updateCell` does not support row and column spanning.
+
+## Merge Duplicate Cells
+
+Set `[enableRowSpan]="true"` on the grid to merge equal cells in the view. For the PDF, count equal consecutive values in `pdfQueryCellInfo` and set `rowSpan` on the first `PdfGridCell` of the run. Reset the state in `pdfExportComplete`.
+
+```typescript
+import { PdfGridCell } from '@syncfusion/ej2-pdf-export';
+
+currentCell: PdfGridCell | null = null;
+currentOrderID: number | null = null;
+cellIndexCount = 1;
+
+pdfQueryCellInfo(args: PdfQueryCellInfoEventArgs): void {
+  if (!args.column || args.column.field !== 'OrderID') { return; }
+  const id = (args.data as any).OrderID;
+  if (!this.currentOrderID) {
+    this.currentOrderID = id;
+    this.currentCell = args.cell as PdfGridCell;
+  } else if (this.currentOrderID === id) {
+    this.cellIndexCount++;
+  } else {
+    (this.currentCell as PdfGridCell).rowSpan = this.cellIndexCount;
+    this.currentOrderID = id;
+    this.currentCell = args.cell as PdfGridCell;
+    this.cellIndexCount = 1;
+  }
+}
+
+pdfExportComplete(args: PdfExportCompleteArgs): void {
+  this.currentOrderID = null;
+  this.currentCell = null;
+  this.cellIndexCount = 1;
+}
+```
+
+```html
+<ejs-grid #grid id="Grid" [dataSource]="data" [enableRowSpan]="true" [allowPdfExport]="true"
+          (pdfQueryCellInfo)="pdfQueryCellInfo($event)" (pdfExportComplete)="pdfExportComplete($event)">
+```
+
+## Custom Date Format
+
+Set the column `format` to a format options object. The PDF uses the same format as the grid.
+
+```typescript
+formatOptions = { type: 'date', format: "EEE, MMM d, ''yy" };  // Thu, Jul 4, '96
+```
+
+```html
+<e-column field="OrderDate" headerText="Order Date" [format]="formatOptions" width="100"></e-column>
+```
+
+## Exporting Multiple Grids
+
+List the grid ids in `[exportGrids]` on the grid that holds the toolbar. Call `pdfExport(properties, true)` on that grid. Every exported grid needs `[allowPdfExport]="true"`.
+
+`multipleExport.type`:
+- `AppendToPage`: grids go on the same page. `blankSpace` sets the gap between grids.
+- `NewPage`: each grid starts on a new page.
+
+```typescript
+@Component({
+  standalone: true,
+  imports: [GridModule],
+  providers: [PdfExportService, ToolbarService],
+  selector: 'app-root',
+  template: `
+    <ejs-grid #firstGrid id="FirstGrid" [dataSource]="firstGridData" [toolbar]="toolbarOptions"
+              [allowPdfExport]="true" (toolbarClick)="toolbarClick($event)" [exportGrids]="exportGrids">
+      <e-columns>
+        <e-column field="OrderID" headerText="Order ID" textAlign="Right" width="90"></e-column>
+        <e-column field="CustomerID" headerText="Customer ID" width="100"></e-column>
+      </e-columns>
+    </ejs-grid>
+    <ejs-grid #secondGrid id="SecondGrid" [dataSource]="secondGridData" [allowPdfExport]="true">
+      <e-columns>
+        <e-column field="EmployeeID" headerText="Employee ID" textAlign="Right" width="90"></e-column>
+        <e-column field="FirstName" headerText="First Name" width="100"></e-column>
+      </e-columns>
+    </ejs-grid>`
+})
+export class AppComponent {
+  @ViewChild('firstGrid') firstGrid?: GridComponent;
+  firstGridData = data;
+  secondGridData = employeeData;
+  toolbarOptions: ToolbarItems[] = ['PdfExport'];
+  exportGrids = ['FirstGrid', 'SecondGrid'];
+
+  toolbarClick = (args: ClickEventArgs) => {
+    if (args.item.id === 'FirstGrid_pdfexport') {
+      const props: PdfExportProperties = {
+        multipleExport: { type: 'AppendToPage', blankSpace: 10 }  // or { type: 'NewPage' }
+      };
+      this.firstGrid?.pdfExport(props, true);
+    }
+  };
+}
+```
+
+Limitation: multiple grid export is not supported with server-side exporting.
+
+## Exporting Hierarchy Grid
+
+Set `hierarchyExportMode` in `PdfExportProperties`. Inject `DetailRowService` for the child grid.
+
+| Mode | Behavior |
+|------|----------|
+| `Expanded` | Exports the master grid with expanded child grids |
+| `All` | Exports the master grid with all child grids |
+| `None` | Exports only the master grid |
+
+```typescript
+childGrid: GridModel = {
+  dataSource: data,
+  queryString: 'EmployeeID',
+  columns: [
+    { field: 'OrderID', headerText: 'Order ID', textAlign: 'Right', width: 90 },
+    { field: 'CustomerID', headerText: 'Customer ID', width: 100 }
+  ]
+};
+
+toolbarClick(args: ClickEventArgs): void {
+  if (args.item.id === 'Grid_pdfexport') {
+    const exportProperties: PdfExportProperties = { hierarchyExportMode: 'All' };
+    this.grid?.pdfExport(exportProperties);
+  }
+}
+// providers: [PdfExportService, ToolbarService, DetailRowService]
+```
+
+### Format child grid columns before export
+
+The `exportDetailDataBound` event fires once per child grid during export. Change the child column format there.
+
+```typescript
+exportDetailDataBound(args: DetailDataBoundEventArgs): void {
+  ((args.childGrid as GridModel).columns as ColumnModel[])[2].format = { type: 'date', format: 'dd\\/MM\\/yyyy' };
+}
+```
+
+```html
+<ejs-grid #grid id="Grid" [dataSource]="data" [childGrid]="childGrid" [allowPdfExport]="true"
+          (exportDetailDataBound)="exportDetailDataBound($event)" (toolbarClick)="toolbarClick($event)">
+```
+
+## Remove Header Row
+
+In `pdfHeaderQueryCellInfo`, set the header cell value to an empty string and its height to an empty string. The header then takes no space.
+
+```typescript
+import { PdfHeaderQueryCellInfoEventArgs } from '@syncfusion/ej2-angular-grids';
+
+pdfHeaderQueryCellInfo({ cell }: PdfHeaderQueryCellInfoEventArgs): void {
+  const typedCell = cell as { value: string; height: string };
+  typedCell.value = '';
+  typedCell.height = '';
+}
+```
+
+```html
+<ejs-grid #grid id="Grid" [dataSource]="data" [allowPdfExport]="true"
+          (pdfHeaderQueryCellInfo)="pdfHeaderQueryCellInfo($event)" (toolbarClick)="toolbarClick($event)">
 ```

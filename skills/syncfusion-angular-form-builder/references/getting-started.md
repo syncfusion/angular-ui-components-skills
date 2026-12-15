@@ -179,6 +179,10 @@ The Angular Form Builder exposes these component properties. Use the Angular wra
 | `toolboxCategories` | `ToolboxCategory[] \| null` | `null` | Customizes which toolbox components are available and how they are grouped. |
 | `toolboxItems` | `ToolboxItemSettingModel[]` | `[]` | Defines the toolbox items shown in the component palette. Use this to customize items and render custom components with templates. |
 | `schema` | `Schema \| string \| Record<string, unknown> \| null` | `null` | Loads the form schema to be edited by the Form Builder. The value can be a schema object, JSON string, or `Schema` interface instance. |
+| `enableFileUploadImport` | `boolean` | `false` | Enables importing a schema from a file in the import dialog. |
+| `enableInlineEditing` | `boolean` | `false` | Enables editing supported text directly on the design canvas; requires the Inline Editing module. |
+| `aiAssistantSettings` | `AIAssistantSettingsModel` | `null` | Configures the optional AI Assistant; requires the AI Assistant module. |
+| `designToolbarSettings` | `DesignToolbarSettingsModel` | `{ orientation: 'Horizontal', position: 'BottomCenter' }` | Sets the design toolbar orientation and canvas position. |
 | `enableHtmlSanitizer` | `boolean` | `false` | Sanitizes untrusted HTML in custom widget string or script templates when enabled. |
 
 ```html
@@ -223,6 +227,10 @@ Triggered when a field is dropped onto a target container. The event arguments c
 ### `onFieldPropertyChanged`
 
 Triggered when a form field property changes. The event arguments contain `propertyName` (`string`), `propertyValue` (`any`), and `fieldName` (`string`).
+
+### `aiAssistantPromptRequest`
+
+Raised when the author submits a prompt to the AI Assistant. Use the event to connect the Angular application to its AI service and update the builder or preview with the result. See [interactive-design-features.md](interactive-design-features.md) for the Angular event binding and response workflow.
 
 ```ts
 import { Component } from '@angular/core';

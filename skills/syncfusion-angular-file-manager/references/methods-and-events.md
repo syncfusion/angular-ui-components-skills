@@ -519,14 +519,17 @@ onFolderCreate(args: FolderCreateEventArgs) {
 ### File Movement
 
 #### `beforeMove`
-Fires **before** moving files (cut/paste or drag-drop).
+Fires **before** the move operation starts: the **Move** command (Move dialog), Cut/Copy and Paste, or drag and drop. Also fires with `isCopy: true` for Copy.
 
 **Event Args:**
 ```typescript
 interface MoveEventArgs {
   cancel: boolean;              // Set to true to prevent move
-  source: string;              // Source path
-  target: string;              // Target path
+  itemData: Object[];           // Items being moved
+  path: string;                 // Current folder path
+  targetPath: string;           // Destination folder path
+  targetData: Object;           // Destination folder details
+  isCopy: boolean;              // false for Move
 }
 ```
 
@@ -536,11 +539,14 @@ interface MoveEventArgs {
 
 onBeforeMove(args: MoveEventArgs) {
   // Prevent moving to certain folders
-  if (args.target === '/System') {
+  if (args.targetPath === '/System/') {
     args.cancel = true;
   }
 }
 ```
+
+#### `move`
+Fires **after** the server responds to the move request (also when the server reports same-name items, before the duplicate-name prompt). Has the same arguments as `beforeMove` except `cancel`. With the Move dialog, `targetPath` reflects the source folder, not the destination. See the Move command in [file-operations.md](file-operations.md#move-command-move-dialog).
 
 ---
 

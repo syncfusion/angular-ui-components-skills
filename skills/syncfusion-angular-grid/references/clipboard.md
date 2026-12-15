@@ -5,112 +5,181 @@
 - [Overview](#overview)
 - [Enable Copy/Paste](#enable-copypaste)
 - [Copy with Formatting](#copy-with-formatting)
+- [Copy with External Buttons](#copy-with-external-buttons)
+- [AutoFill](#autofill)
+- [Paste](#paste)
+- [Limitations](#limitations)
 
 ## When to Use This Skill
 
 Use this skill when you need to:
-- **Copy/paste functionality** — Enable users to copy grid cells and paste into other applications
-- **Excel integration** — Allow copying grid data to Excel with formatting preserved
-- **Clipboard operations** — Support Ctrl+C/Ctrl+V keyboard shortcuts for cell selection
-- **Multi-cell copying** — Copy multiple selected cells or entire rows
-- **Formatted copying** — Preserve headers, formatting, and structure when copying
-- **Paste with validation** — Validate pasted data before updating the grid
-- **Export to external apps** — Enable users to move grid data to spreadsheets or documents
-- **Batch data entry** — Support pasting multiple rows at once for bulk operations
+- **Copy selected rows or cells** to the system clipboard for other applications
+- **Copy with headers** using a keyboard shortcut or the `copy` method
+- **Trigger copy from buttons** for users who do not know the shortcuts
+- **Fill cells by dragging** with AutoFill
+- **Paste clipboard content** into selected cells in Batch edit mode
 
 ## Overview
 
-Clipboard functionality enables copy/paste operations for grid cells and rows. Users can copy data and paste into Excel, other applications, or back into the grid.
+The grid copies selected rows or cells to the system clipboard. Copy needs no extra service. Set `dataSource` and `selectionSettings`.
+
+| Keys | Action |
+|------|--------|
+| Ctrl + C | Copy selected rows or cells |
+| Ctrl + Shift + H | Copy selected rows or cells with the header |
+| Ctrl + V | Paste into selected cells (see Paste) |
 
 ## Enable Copy/Paste
 
-Basic copy and paste functionality:
+Select rows or cells, then press Ctrl + C.
 
 ```typescript
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
+import { GridModule, SelectionSettingsModel } from '@syncfusion/ej2-angular-grids';
 
 @Component({
-  selector: 'app-clipboard-grid',
+  selector: 'app-root',
+  standalone: true,
+  imports: [GridModule],
   template: `
-    <p style="padding: 10px; color: #666;">
-      Tip: Select cells and press Ctrl+C to copy, Ctrl+V to paste
-    </p>
-    
-    <ejs-grid [dataSource]="data" 
-              [allowSelection]="true"
-              [selectionSettings]="{ mode: 'Cell', type: 'Multiple' }">
+    <ejs-grid [dataSource]="data" height="272px" [selectionSettings]="selectionOptions">
       <e-columns>
-        <e-column field="OrderID" headerText="Order ID" width="100"></e-column>
-        <e-column field="CustomerName" headerText="Customer Name" width="150"></e-column>
-        <e-column field="Freight" headerText="Freight" type="number" format="C2" width="120"></e-column>
+        <e-column field="OrderID" headerText="Order ID" textAlign="Right" width="90"></e-column>
+        <e-column field="CustomerID" headerText="Customer ID" width="100"></e-column>
+        <e-column field="ShipCity" headerText="Ship City" width="100"></e-column>
+        <e-column field="ShipName" headerText="Ship Name" width="130"></e-column>
       </e-columns>
-    </ejs-grid>
-  `
+    </ejs-grid>`
 })
-export class ClipboardGridComponent {
-  data = [
-    { OrderID: 10248, CustomerName: 'VINET', Freight: 32.38 },
-    { OrderID: 10249, CustomerName: 'TOMSP', Freight: 11.61 },
-    { OrderID: 10250, CustomerName: 'HANAR', Freight: 65.83 }
-  ];
+export class AppComponent implements OnInit {
+  public data?: object[];
+  public selectionOptions?: SelectionSettingsModel;
+
+  ngOnInit(): void {
+    this.data = [
+      { OrderID: 10248, CustomerID: 'VINET', ShipCity: 'Reims', ShipName: 'Vins et alcools Chevalier' },
+      { OrderID: 10249, CustomerID: 'TOMSP', ShipCity: 'Münster', ShipName: 'Toms Spezialitäten' }
+    ];
+    this.selectionOptions = { type: 'Multiple' };
+  }
 }
 ```
 
 ## Copy with Formatting
 
-Copy cells with headers and formatting:
+Press Ctrl + Shift + H to copy the selection together with the column headers. In code, call `copy(true)` (next section).
+
+## Copy with External Buttons
+
+Call the grid `copy` method. Its optional `withHeader` argument (boolean) includes column headers.
 
 ```typescript
-import { Component, ViewChild } from '@angular/core';
-import { GridComponent } from '@syncfusion/ej2-angular-grids';
+import { Component, OnInit, ViewChild } from '@angular/core';
+import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { GridComponent, GridModule, SelectionSettingsModel } from '@syncfusion/ej2-angular-grids';
 
 @Component({
-  selector: 'app-clipboard-format-grid',
+  selector: 'app-root',
+  standalone: true,
+  imports: [GridModule, ButtonModule],
   template: `
-    <div style="margin-bottom: 10px;">
-      <button (click)="copyWithHeaders()">Copy with Headers</button>
-      <button (click)="copySelectedRows()">Copy Selected Rows</button>
-    </div>
-    
-    <ejs-grid #grid [dataSource]="data" 
-              [allowSelection]="true"
-              [selectionSettings]="{ mode: 'Row', type: 'Multiple' }">
+    <button ejs-button id="copy" cssClass="e-outline" (click)="copy()">Copy</button>
+    <button ejs-button id="copyHeader" cssClass="e-outline" (click)="copyHeader()" style="margin-left:10px">CopyHeader</button>
+    <ejs-grid #grid id="grid" [dataSource]="data" height="280px" [selectionSettings]="selectionOptions">
       <e-columns>
-        <e-column field="OrderID" headerText="Order ID" width="100"></e-column>
-        <e-column field="CustomerName" headerText="Customer Name" width="150"></e-column>
-        <e-column field="Freight" headerText="Freight" type="number" format="C2" width="120"></e-column>
+        <e-column field="OrderID" headerText="Order ID" textAlign="Right" width="90"></e-column>
+        <e-column field="CustomerID" headerText="Customer ID" width="100"></e-column>
+        <e-column field="ShipCity" headerText="Ship City" width="100"></e-column>
+        <e-column field="ShipName" headerText="Ship Name" width="120"></e-column>
       </e-columns>
-    </ejs-grid>
-  `
+    </ejs-grid>`
 })
-export class ClipboardFormatGridComponent {
-  @ViewChild('grid') grid!: GridComponent;
+export class AppComponent implements OnInit {
+  public data?: object[];
+  public selectionOptions?: SelectionSettingsModel;
+  @ViewChild('grid') public grid?: GridComponent;
 
-  data = [
-    { OrderID: 10248, CustomerName: 'VINET', Freight: 32.38 },
-    { OrderID: 10249, CustomerName: 'TOMSP', Freight: 11.61 },
-    { OrderID: 10250, CustomerName: 'HANAR', Freight: 65.83 }
-  ];
-
-  copyWithHeaders() {
-    const selectedRows = this.grid.getSelectedRowIndexes();
-    let text = 'Order ID\tCustomer Name\tFreight\n';
-    selectedRows.forEach((index) => {
-      const row = this.grid.getCurrentViewRecords()[index];
-      text += `${row.OrderID}\t${row.CustomerName}\t${row.Freight}\n`;
-    });
-    navigator.clipboard.writeText(text);
-    console.log('Copied with headers');
+  ngOnInit(): void {
+    this.data = [
+      { OrderID: 10248, CustomerID: 'VINET', ShipCity: 'Reims', ShipName: 'Vins et alcools Chevalier' },
+      { OrderID: 10249, CustomerID: 'TOMSP', ShipCity: 'Münster', ShipName: 'Toms Spezialitäten' }
+    ];
+    this.selectionOptions = { type: 'Multiple' };
   }
 
-  copySelectedRows() {
-    const selectedRows = this.grid.getSelectedRowIndexes();
-    let text = '';
-    selectedRows.forEach((index) => {
-      const row = this.grid.getCurrentViewRecords()[index];
-      text += `${row.OrderID}\t${row.CustomerName}\t${row.Freight}\n`;
-    });
-    navigator.clipboard.writeText(text);
+  copy() {
+    (this.grid as GridComponent).copy();
+  }
+
+  copyHeader() {
+    (this.grid as GridComponent).copy(true);
   }
 }
 ```
+
+## AutoFill
+
+AutoFill copies values from a selected cell range into target cells when you drag the fill handle.
+
+1. Select the cells to copy.
+2. Hover over the bottom-right corner of the selection to show the autofill icon.
+3. Drag the icon over the target cells.
+4. Release the mouse button. The source values fill the targets.
+
+Set `enableAutoFill` to `true`. AutoFill requires selection `mode: 'Cell'`, `cellSelectionMode: 'Box'` and edit `mode: 'Batch'`.
+
+```typescript
+import { Component, OnInit } from '@angular/core';
+import { EditService, EditSettingsModel, GridModule, PageService, SelectionSettingsModel, SortService, ToolbarItems, ToolbarService } from '@syncfusion/ej2-angular-grids';
+
+@Component({
+  selector: 'app-root',
+  standalone: true,
+  imports: [GridModule],
+  providers: [EditService, ToolbarService, SortService, PageService],
+  template: `
+    <ejs-grid [dataSource]="data" height="272px" [enableAutoFill]="true" [editSettings]="editSettings"
+              [toolbar]="toolbar" [selectionSettings]="selectionOptions">
+      <e-columns>
+        <e-column field="OrderID" headerText="Order ID" textAlign="Right" isPrimaryKey="true" [visible]="false" width="120"></e-column>
+        <e-column field="CustomerID" headerText="Customer ID" width="150"></e-column>
+        <e-column field="ShipCity" headerText="Ship City" width="150"></e-column>
+        <e-column field="ShipCountry" headerText="Ship Country" width="150"></e-column>
+        <e-column field="ShipName" headerText="Ship Name" width="150"></e-column>
+      </e-columns>
+    </ejs-grid>`
+})
+export class AppComponent implements OnInit {
+  public data?: object[];
+  public selectionOptions?: SelectionSettingsModel;
+  public editSettings?: EditSettingsModel;
+  public toolbar?: ToolbarItems[];
+
+  ngOnInit(): void {
+    this.data = [
+      { OrderID: 10248, CustomerID: 'VINET', ShipCity: 'Reims', ShipCountry: 'France', ShipName: 'Vins et alcools Chevalier' },
+      { OrderID: 10249, CustomerID: 'TOMSP', ShipCity: 'Münster', ShipCountry: 'Germany', ShipName: 'Toms Spezialitäten' }
+    ];
+    this.selectionOptions = { type: 'Multiple', cellSelectionMode: 'Box', mode: 'Cell' };
+    this.editSettings = { allowEditing: true, allowAdding: true, allowDeleting: true, mode: 'Batch' };
+    this.toolbar = ['Add', 'Update', 'Cancel'];
+  }
+}
+```
+
+## Paste
+
+Paste clipboard content into selected cells, within the grid or from an external application.
+
+1. Select the cells to copy.
+2. Press Ctrl + C.
+3. Select the target cells.
+4. Press Ctrl + V.
+
+Paste requires selection `mode: 'Cell'`, `cellSelectionMode: 'Box'` and Batch editing. Use the same configuration as the AutoFill example (without `enableAutoFill`).
+
+## Limitations
+
+- AutoFill and paste do not convert strings to number or date types. Dragging string cells onto number cells shows `NaN`. Dragging them onto date cells leaves the cells empty. Match the data types first.
+- AutoFill only copies a selected range. It does not generate non-linear or sequential series.
+- With virtual scrolling, infinite scrolling or column virtualization, AutoFill applies only to cells in the viewport.

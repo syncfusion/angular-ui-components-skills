@@ -72,6 +72,36 @@ export class AppComponent {
 </ejs-treegrid>
 ```
 
+### Detail Rows in a Tree
+
+Each record with a `detailTemplate` gets a detail row below it. The detail rows follow the tree:
+
+- **Collapse:** collapsing a parent hides its child rows and their detail rows.
+- **Expand:** expanding a parent shows its child rows. Each child's detail row expands again.
+- **Initial state:** on each data bind, the detail rows of root records expand. A child under a collapsed parent stays collapsed.
+- **Events:** `detailDataBound` fires for each rendered detail row.
+
+```typescript
+<ejs-treegrid
+  [dataSource]='data'
+  childMapping='subtasks'
+  (detailDataBound)='onDetailBound($event)'>
+  <e-columns>
+    <e-column field='TaskID' headerText='ID' width='90' isPrimaryKey='true'></e-column>
+    <e-column field='TaskName' headerText='Task' width='250'></e-column>
+  </e-columns>
+  <ng-template #detailTemplate let-data>
+    <div style="padding: 20px;">
+      <p><strong>Duration:</strong> {{ data.Duration }} days</p>
+    </div>
+  </ng-template>
+</ejs-treegrid>
+```
+
+Detail rows are not supported with DOM virtualization or with virtual row rendering. The TreeGrid reports this combination as an unsupported setup. See [dom-virtualization.md](dom-virtualization.md).
+
+When you add a row while a detail template is set, the edit cell skips the detail expand column. The spec covers this case, and the add completes normally.
+
 ## Row Customization
 
 ### Row Height
