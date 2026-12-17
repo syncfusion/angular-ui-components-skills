@@ -7,10 +7,17 @@
 - [destroyed](#destroyed)
 - [focus](#focus)
 - [blur](#blur)
-- [actionBegin](#actionbegin)
-- [actionComplete](#actioncomplete)
+- [beforeCommandExecute](#beforecommandexecute)
+- [commandExecuted](#commandexecuted)
+- [Event summary](#event-summary)
+- [Settings-level events](#settings-level-events)
+- [Image upload events](#image-upload-events)
 - [API Reference](#api-reference)
+  - [BeforeCommandExecuteEventArgs](#beforecommandexecuteeventargs)
+  - [CommandExecutedEventArgs](#commandexecutedeventargs)
   - [ChangeEventArgs](#changeeventargs)
+  - [UpdatedToolbarStatusEventArgs](#updatedtoolbarstatuseventargs)
+  - [Toolbar itemClicked arguments](#toolbar-itemclicked-arguments)
   - [EditorComponentEventArgs](#editorcomponenteventargs)
   - [DialogType](#dialogtype)
   - [BeforeDialogCloseEventArgs](#beforedialogcloseeventargs)
@@ -22,11 +29,13 @@
 
 ## Overview
 
-The Modern Rich Text Editor component emits various events to notify your application about user interactions, state changes, and content modifications. This reference covers the core component events. For toolbar-specific events (`itemClicked`, `updatedToolbarStatus`) see [Toolbar](toolbar.md). For slash-command selection events (`itemSelect`) see [Features — Slash Commands](features.md). For upload lifecycle events (`fileUploading`, `fileUploadSuccess`) see [Image Handling](image.md).
+The Modern Rich Text Editor component emits various events to notify your application about user interactions, state changes, and content modifications. In Angular, component-level events are template outputs, for example `(change)="onChange($event)"`. This reference covers the core component events. For the full per-event argument tables see [events.md](events.md). For toolbar-specific events (`itemClicked`, `updatedToolbarStatus`) see [Toolbar](toolbar.md). For slash-command selection events (`itemSelect`) see [Features — Slash Commands](features.md). For upload lifecycle events (`fileUploading`, `fileUploadSuccess`) see [Image Handling](image.md).
+
+> Command hooks are `beforeCommandExecute` / `commandExecuted`.
 
 ## change
 
-The [`change`](https://ej2.syncfusion.com/angular/documentation/api/richtexteditor-ui/index-default#change) event is raised whenever the editor content changes, such as when text is inserted, deleted, moved, replaced, or formatted. Its event arguments provide the updated document and selection states, the type of action performed, and the nodes affected by the change.
+The [`change`](https://ej2.syncfusion.com/angular/documentation/api/richtexteditor-ui/index-default#change) event is raised `saveInterval` milliseconds (default `10000`) after the latest edit, or when the editor loses focus. It is raised when content changes, such as when text is inserted, deleted, moved, replaced, or formatted. Its event arguments provide the current value, the type of action performed, and the nodes affected by the change.
 
 The following example demonstrates how to handle the `change` event and display the action performed along with the primary affected element.
 
@@ -74,8 +83,8 @@ The [`created`](https://ej2.syncfusion.com/angular/documentation/api/richtextedi
 The following example demonstrates how to handle the `created` event and display a notification confirming that the editor is ready for interaction.
 
 ```ts
-import { Component, ViewChild, AfterViewInit } from '@angular/core';
-import { RichTextEditorUIModule, RichTextEditorUIComponent } from '@syncfusion/ej2-angular-richtexteditor-ui';
+import { Component } from '@angular/core';
+import { RichTextEditorUIModule } from '@syncfusion/ej2-angular-richtexteditor-ui';
 
 @Component({
     imports: [RichTextEditorUIModule],
@@ -84,17 +93,13 @@ import { RichTextEditorUIModule, RichTextEditorUIComponent } from '@syncfusion/e
     styleUrls: ['./app.component.css'],
     templateUrl: './app.component.html'
 })
-export class App implements AfterViewInit {
-    @ViewChild('editor') public rteObj!: RichTextEditorUIComponent;
-
+export class App {
     public eventLog: string = 'Action: Waiting for input...';
 
-    ngAfterViewInit(): void {
-        // The created event fires immediately after the component is rendered
-        this.rteObj.created = () => {
-            // Update the UI text to tell a new user that the component is fully ready
-            this.eventLog = 'Action: Editor is ready for input!';
-        };
+    // The created event fires immediately after the component is rendered
+    public onCreated(): void {
+        // Update the UI text to tell a new user that the component is fully ready
+        this.eventLog = 'Action: Editor is ready for input!';
     }
 }
 ```
@@ -103,7 +108,7 @@ export class App implements AfterViewInit {
 <div class="event-dashboard">
     <span class="badge">{{ eventLog }}</span>
 </div>
-<ejs-richtexteditor-ui #editor></ejs-richtexteditor-ui>
+<ejs-richtexteditor-ui (created)="onCreated()"></ejs-richtexteditor-ui>
 ```
 
 ## destroyed
@@ -113,7 +118,7 @@ The [`destroyed`](https://ej2.syncfusion.com/angular/documentation/api/richtexte
 The following example demonstrates how to handle the `destroyed` event and log the destruction notification to confirm cleanup and resource release.
 
 ```ts
-import { Component, ViewChild, AfterViewInit } from '@angular/core';
+import { Component, ViewChild } from '@angular/core';
 import { RichTextEditorUIModule, RichTextEditorUIComponent } from '@syncfusion/ej2-angular-richtexteditor-ui';
 
 @Component({
@@ -123,17 +128,15 @@ import { RichTextEditorUIModule, RichTextEditorUIComponent } from '@syncfusion/e
     styleUrls: ['./app.component.css'],
     templateUrl: './app.component.html'
 })
-export class App implements AfterViewInit {
+export class App {
     @ViewChild('editor') public rteObj!: RichTextEditorUIComponent;
 
     public eventLog: string = 'Action: Waiting for input...';
 
-    ngAfterViewInit(): void {
-        // The destroyed event fires after the component is removed from the application
-        this.rteObj.destroyed = () => {
-            // Inform the user that cleanup tasks are executing or complete
-            this.eventLog = 'Action: Editor has been destroyed and resources are cleared!';
-        };
+    // The destroyed event fires after the component is removed from the application
+    public onDestroyed(): void {
+        // Inform the user that cleanup tasks are executing or complete
+        this.eventLog = 'Action: Editor has been destroyed and resources are cleared!';
     }
 
     public destroy(): void {
@@ -148,7 +151,7 @@ export class App implements AfterViewInit {
 <div class="event-dashboard">
     <span class="badge">{{ eventLog }}</span>
 </div>
-<ejs-richtexteditor-ui #editor></ejs-richtexteditor-ui>
+<ejs-richtexteditor-ui #editor (destroyed)="onDestroyed()"></ejs-richtexteditor-ui>
 <button id="destroy-btn" class="destroy-btn" (click)="destroy()">
     Destroy Editor Component
 </button>
@@ -156,13 +159,13 @@ export class App implements AfterViewInit {
 
 ## focus
 
-The [`focus`](https://ej2.syncfusion.com/angular/documentation/api/richtexteditor-ui/index-default#focus) event is raised when the editor receives focus, either through user interaction or a method call. Its event arguments identify the event name, indicate whether the focus was user-initiated, and specify the focus source.
+The [`focus`](https://ej2.syncfusion.com/angular/documentation/api/richtexteditor-ui/index-default#focus) event is raised when focus enters the editor shell (the editable area or the toolbar), either through user interaction or a method call. Its event arguments identify the event name and the focus source (`'Event'` for user focus changes, `'Method'` for `focusIn()`).
 
 The following example demonstrates how to handle the `focus` event and log a notification indicating that the editor has received focus and is ready for user input.
 
 ```ts
-import { Component, ViewChild, AfterViewInit } from '@angular/core';
-import { RichTextEditorUIModule, RichTextEditorUIComponent } from '@syncfusion/ej2-angular-richtexteditor-ui';
+import { Component } from '@angular/core';
+import { RichTextEditorUIModule } from '@syncfusion/ej2-angular-richtexteditor-ui';
 
 @Component({
     imports: [RichTextEditorUIModule],
@@ -171,20 +174,17 @@ import { RichTextEditorUIModule, RichTextEditorUIComponent } from '@syncfusion/e
     styleUrls: ['./app.component.css'],
     templateUrl: './app.component.html'
 })
-export class App implements AfterViewInit {
-    @ViewChild('editor') public rteObj!: RichTextEditorUIComponent;
-
+export class App {
     public eventLog: string = 'Click inside the editor to trigger the focus event...';
 
-    ngAfterViewInit(): void {
-        // Raised when the editor receives focus
-        this.rteObj.focus = () => {
-            this.eventLog = '[focus event]: Editor focused.';
-        };
-        // Raised when the editor loses focus
-        this.rteObj.blur = () => {
-            this.eventLog = '[blur event]: Editor lost focus. Click inside the Editor to focus again.';
-        };
+    // Raised when the editor receives focus
+    public onFocus(): void {
+        this.eventLog = '[focus event]: Editor focused.';
+    }
+
+    // Raised when the editor loses focus
+    public onBlur(): void {
+        this.eventLog = '[blur event]: Editor lost focus. Click inside the Editor to focus again.';
     }
 }
 ```
@@ -193,16 +193,16 @@ export class App implements AfterViewInit {
 <div class="event-dashboard">
     <span class="badge">{{ eventLog }}</span>
 </div>
-<ejs-richtexteditor-ui #editor></ejs-richtexteditor-ui>
+<ejs-richtexteditor-ui (focus)="onFocus()" (blur)="onBlur()"></ejs-richtexteditor-ui>
 ```
 
 ## blur
 
-The [`blur`](https://ej2.syncfusion.com/angular/documentation/api/richtexteditor-ui/index-default#blur) event is raised when the editor loses focus. It complements the `focus` event and lets applications track when the editor becomes inactive so they can flush transient state, dismiss auxiliary UI, or persist in-progress changes.
+The [`blur`](https://ej2.syncfusion.com/angular/documentation/api/richtexteditor-ui/index-default#blur) event is raised when focus leaves the editor shell, either through user interaction or a method call (`focusOut()`). Moving focus between the toolbar and the content does not raise it. A pending `change` notification is flushed on blur. Use it to flush transient state, dismiss auxiliary UI, or persist in-progress changes.
 
 ```ts
-import { Component, ViewChild, AfterViewInit } from '@angular/core';
-import { RichTextEditorUIModule, RichTextEditorUIComponent } from '@syncfusion/ej2-angular-richtexteditor-ui';
+import { Component } from '@angular/core';
+import { RichTextEditorUIModule } from '@syncfusion/ej2-angular-richtexteditor-ui';
 
 @Component({
     imports: [RichTextEditorUIModule],
@@ -211,20 +211,15 @@ import { RichTextEditorUIModule, RichTextEditorUIComponent } from '@syncfusion/e
     styleUrls: ['./app.component.css'],
     templateUrl: './app.component.html'
 })
-export class App implements AfterViewInit {
-    @ViewChild('editor') public rteObj!: RichTextEditorUIComponent;
-
+export class App {
     public eventLog: string = 'Click inside the editor to trigger the focus event...';
 
-    ngAfterViewInit(): void {
-        // Raised when the editor loses focus
-        this.rteObj.blur = () => {
-            this.eventLog = '[blur event]: Editor lost focus.';
-        };
-        // Raised when the editor receives focus
-        this.rteObj.focus = () => {
-            this.eventLog = '[focus event]: Editor focused. Click outside the Editor to trigger blur event.';
-        };
+    public onBlur(): void {
+        this.eventLog = '[blur event]: Editor lost focus.';
+    }
+
+    public onFocus(): void {
+        this.eventLog = '[focus event]: Editor focused. Click outside the Editor to trigger blur event.';
     }
 }
 ```
@@ -233,24 +228,24 @@ export class App implements AfterViewInit {
 <div class="event-dashboard">
     <span class="badge">{{ eventLog }}</span>
 </div>
-<ejs-richtexteditor-ui #editor></ejs-richtexteditor-ui>
+<ejs-richtexteditor-ui (blur)="onBlur()" (focus)="onFocus()"></ejs-richtexteditor-ui>
 ```
 
-## actionBegin
+## beforeCommandExecute
 
-The [`actionBegin`](https://ej2.syncfusion.com/angular/documentation/api/richtexteditor-ui/index-default#actionbegin) event is raised before an editor action is executed, such as inserting, deleting, formatting, or modifying content. It provides details about the pending action and allows applications to monitor or customize the editor behavior before the operation begins.
+The `beforeCommandExecute` event is raised once before every command runs, whatever started it (toolbar, quick toolbar, keyboard shortcut, slash command, context menu, sidebar, dialog, the `commands()` API or a markdown-style input rule). Set `args.cancel = true` to stop the command.
 
-The following example demonstrates how to handle the `actionBegin` event and log pre-action events with timestamps to track when operations are initiated before they complete.
+The following example demonstrates how to handle the `beforeCommandExecute` event and log each command with a timestamp before it runs, and how to block a command.
 
 ```ts
-import { Component, ViewChild, AfterViewInit } from '@angular/core';
+import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RichTextEditorUIModule, RichTextEditorUIComponent } from '@syncfusion/ej2-angular-richtexteditor-ui';
+import { RichTextEditorUIModule, BeforeCommandExecuteEventArgs } from '@syncfusion/ej2-angular-richtexteditor-ui';
 
 interface LogRow {
     timestamp: string;
     eventName: string;
-    action: string;
+    label: string;
     color: string;
 }
 
@@ -261,36 +256,30 @@ interface LogRow {
     styleUrls: ['./app.component.css'],
     templateUrl: './app.component.html'
 })
-export class App implements AfterViewInit {
-    @ViewChild('editor') public rteObj!: RichTextEditorUIComponent;
-
+export class App {
     public logs: LogRow[] = [];
-    public showEmpty: boolean = true;
 
-    ngAfterViewInit(): void {
-        // Triggers BEFORE an action takes place (e.g., formatting, inserting images, typing)
-        this.rteObj.actionBegin = (args: any) => {
-            this.logToConsole('actionBegin', args.action, '#d9534f'); // Highlighted in Red
-        };
+    // Triggers BEFORE a command runs (e.g., formatting, inserting images, typing shortcuts)
+    public onBefore(args: BeforeCommandExecuteEventArgs): void {
+        this.log('beforeCommandExecute', `${args.command} (${args.source})`, '#d9534f'); // Red
+        if (args.command === 'bold' && args.source === 'keyboard') {
+            args.cancel = true; // stop Ctrl+B only; the toolbar button still works
+        }
     }
 
-    private logToConsole(eventName: string, requestType: string | undefined, color: string): void {
-        // Hide the placeholder text once the first event fires
-        this.showEmpty = false;
+    private log(eventName: string, label: string, color: string): void {
         const timestamp: string = new Date().toLocaleTimeString();
-        const actionLabel: string = requestType ? requestType : 'Generic Action';
-        this.logs = [{ timestamp, eventName, action: actionLabel, color }, ...this.logs];
+        this.logs = [{ timestamp, eventName, label, color }, ...this.logs];
     }
 
     public clearLogs(): void {
         this.logs = [];
-        this.showEmpty = true;
     }
 }
 ```
 
 ```html
-<ejs-richtexteditor-ui #editor></ejs-richtexteditor-ui>
+<ejs-richtexteditor-ui (beforeCommandExecute)="onBefore($event)"></ejs-richtexteditor-ui>
 
 <div class="logger-panel">
     <div class="logger-header">
@@ -298,32 +287,34 @@ export class App implements AfterViewInit {
         <button id="clear-btn" (click)="clearLogs()">Clear Logs</button>
     </div>
     <div class="log-container">
-        <div *ngIf="showEmpty" class="empty-message">
+        <div *ngIf="logs.length === 0" class="empty-message">
             No events captured yet. Try typing or formatting some text inside the editor...
         </div>
         <div *ngFor="let log of logs" class="log-row" [style.borderLeft]="'3px solid ' + log.color">
             <strong [style.color]="log.color">[{{ log.timestamp }}] {{ log.eventName }}</strong>
-            &mdash; <em>Action:</em> {{ log.action }}
+            &mdash; <em>Command:</em> {{ log.label }}
         </div>
     </div>
 </div>
 ```
 
-## actionComplete
+Set `args.cancel` synchronously for commands that edit the document. Only editor-handled (workflow) commands such as `print`, the import/export commands, `showSourceCode`, `enterFullScreen`, `restoreVersion` and `insertAIContent` also allow changing `args.value` or returning a promise. See [events.md](events.md#command-lifecycle-beforecommandexecute-and-commandexecuted).
 
-The [`actionComplete`](https://ej2.syncfusion.com/angular/documentation/api/richtexteditor-ui/index-default#actioncomplete) event is raised after an editor action, such as inserting, deleting, formatting, or modifying content, has been completed. It provides details about the completed action so applications can respond, update related state, or perform follow-up processing.
+## commandExecuted
 
-The following example demonstrates how to handle the `actionComplete` event and log post-action events with timestamps to track when operations have successfully finished and are ready for follow-up processing.
+The `commandExecuted` event is raised once after every command that ran, with the outcome in `args.status` (`'success'`, `'noop'`, `'cancelled'`, `'aborted'` or `'failed'`) and `args.documentChanged`. It is not raised for a command cancelled in `beforeCommandExecute`.
+
+The following example demonstrates how to handle the `commandExecuted` event and log post-command events with timestamps to track when operations have finished and are ready for follow-up processing.
 
 ```ts
-import { Component, ViewChild, AfterViewInit } from '@angular/core';
+import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RichTextEditorUIModule, RichTextEditorUIComponent } from '@syncfusion/ej2-angular-richtexteditor-ui';
+import { RichTextEditorUIModule, CommandExecutedEventArgs } from '@syncfusion/ej2-angular-richtexteditor-ui';
 
 interface LogRow {
     timestamp: string;
     eventName: string;
-    action: string;
+    label: string;
     color: string;
 }
 
@@ -334,36 +325,28 @@ interface LogRow {
     styleUrls: ['./app.component.css'],
     templateUrl: './app.component.html'
 })
-export class App implements AfterViewInit {
-    @ViewChild('editor') public rteObj!: RichTextEditorUIComponent;
-
+export class App {
     public logs: LogRow[] = [];
-    public showEmpty: boolean = true;
 
-    ngAfterViewInit(): void {
-        // Triggers AFTER an action successfully completes
-        this.rteObj.actionComplete = (args: any) => {
-            this.logToConsole('actionComplete', args.action, '#5cb85c'); // Highlighted in Green
-        };
-    }
-
-    private logToConsole(eventName: string, requestType: string | undefined, color: string): void {
-        // Hide the placeholder text once the first event fires
-        this.showEmpty = false;
+    // Triggers AFTER a command ran
+    public onExecuted(args: CommandExecutedEventArgs): void {
         const timestamp: string = new Date().toLocaleTimeString();
-        const actionLabel: string = requestType ? requestType : 'Generic Action';
-        this.logs = [{ timestamp, eventName, action: actionLabel, color }, ...this.logs];
+        this.logs = [{
+            timestamp,
+            eventName: 'commandExecuted',
+            label: `${args.command}: ${args.status}`,
+            color: '#5cb85c' // Green
+        }, ...this.logs];
     }
 
     public clearLogs(): void {
         this.logs = [];
-        this.showEmpty = true;
     }
 }
 ```
 
 ```html
-<ejs-richtexteditor-ui #editor></ejs-richtexteditor-ui>
+<ejs-richtexteditor-ui (commandExecuted)="onExecuted($event)"></ejs-richtexteditor-ui>
 
 <div class="logger-panel">
     <div class="logger-header">
@@ -371,19 +354,66 @@ export class App implements AfterViewInit {
         <button id="clear-btn" (click)="clearLogs()">Clear Logs</button>
     </div>
     <div class="log-container">
-        <div *ngIf="showEmpty" class="empty-message">
+        <div *ngIf="logs.length === 0" class="empty-message">
             No events captured yet. Try typing or formatting some text inside the editor...
         </div>
         <div *ngFor="let log of logs" class="log-row" [style.borderLeft]="'3px solid ' + log.color">
             <strong [style.color]="log.color">[{{ log.timestamp }}] {{ log.eventName }}</strong>
-            &mdash; <em>Action:</em> {{ log.action }}
+            &mdash; <em>Command:</em> {{ log.label }}
         </div>
     </div>
 </div>
 ```
+
+## Event summary
+
+| Event | Raised when | Template output |
+| --- | --- | --- |
+| `change` | `saveInterval` ms after the last edit, or on blur | `(change)` |
+| `created` | The component is initialized and rendered | `(created)` |
+| `destroyed` | The component is destroyed and removed from the application | `(destroyed)` |
+| `focus` | Focus enters the editor (editable area or toolbar) | `(focus)` |
+| `blur` | Focus leaves the editor | `(blur)` |
+| `beforeCommandExecute` | Before every command runs (cancelable) | `(beforeCommandExecute)` |
+| `commandExecuted` | After every command that ran | `(commandExecuted)` |
+
+Other component-level events (`selectionChanged`, `beforeKeyAction`, dialog, upload, paste cleanup, resize, sidebar, AI and format painter events) are listed in [events.md](events.md#quick-reference).
+
+## Settings-level events
+
+These events are declared inside a settings object that you bind with property binding (for example `[toolbarSettings]="toolbarSettings"`), not as template outputs. Use an arrow-function class field or `.bind(this)` when the callback needs `this`.
+
+| Settings | Event | Purpose |
+| --- | --- | --- |
+| `toolbarSettings` | `itemClicked` | Fires for every main-toolbar click, built-in and custom. Branch on `args.item.id` to handle custom items. See [toolbar.md](toolbar.md#itemclicked-event). |
+| `toolbarSettings` | `updatedToolbarStatus` | Fires after the toolbar syncs its visual state with the current selection. See [toolbar.md](toolbar.md). |
+| `slashCommandSettings` | `itemSelect` | Fires when the user picks an item from the slash-command popup. See [features.md](features.md). |
+
+## Image upload events
+
+These events are template outputs on the editor in the image upload scenarios:
+
+| Event | Purpose |
+| --- | --- |
+| `(fileUploading)` | Access the current request and set a request header before the upload is sent. See [image.md](image.md). |
+| `(fileUploadSuccess)` | Handle the server response after a successful upload. See [image.md](image.md). |
+| `(beforeFileUpload)`, `(fileUploadFailed)`, `(fileRemoving)` | Cancel an upload, handle a failure, or keep an uploaded image from being removed. See [events.md](events.md#file-upload-events). |
+
 ---
 
 ## API Reference
+
+### BeforeCommandExecuteEventArgs
+
+Arguments of `beforeCommandExecute`. Fields: `name`, `commandId`, `command`, `value` (writable for workflow commands only), `source` (`'toolbar' | 'quickToolbar' | 'keyboard' | 'slashCommand' | 'contextMenu' | 'sidebar' | 'dialog' | 'api' | 'inputRule'`), `isInteracted`, `originalEvent?`, `context?`, `cancel`. Full table: [events.md](events.md#beforecommandexecuteeventargs).
+
+---
+
+### CommandExecutedEventArgs
+
+Arguments of `commandExecuted`. Fields: `name`, `commandId`, `command`, `value`, `source`, `isInteracted`, `status` (`'success' | 'noop' | 'cancelled' | 'aborted' | 'failed'`), `documentChanged`, `reason?`, `context?`. Full table: [events.md](events.md#commandexecutedeventargs).
+
+---
 
 ### ChangeEventArgs
 
@@ -391,6 +421,8 @@ Source: <https://ej2.syncfusion.com/angular/documentation/api/richtexteditor-ui/
 
 #### Properties
 
+- `name: string` — Event name (`'change'`).
+- `value: string | EditorDocument` — Current value in the configured `valueFormat`.
 - `action: DocumentChangeAction` — Semantic action describing the nature of the change. Possible values:
   - `'Insertion'` — Content was added (typing, paste, insert command)
   - `'Deletion'` — Content was removed (backspace, delete, remove command)
@@ -405,8 +437,31 @@ Source: <https://ej2.syncfusion.com/angular/documentation/api/richtexteditor-ui/
   - `'Replaced'`: Both old and new nodes
   - `'Update'`: Mutated nodes
   - `'Unknown'`: All nodes with changes (best effort)
-- `document: EditorDocument` — The document state after the change.
-- `selection: Selection` — The selection state after the change.
+
+---
+
+### UpdatedToolbarStatusEventArgs
+
+Source: <https://ej2.syncfusion.com/angular/documentation/api/richtexteditor-ui/updatedtoolbarstatuseventargs>
+
+Event arguments for the `toolbarSettings.updatedToolbarStatus` event raised after the toolbar synchronizes its visual state (active buttons, dropdown values, color pickers) with the current selection.
+
+#### Properties
+
+- `activeMarks: Object` — Snapshot of the active marks at the current selection.
+- `blockFormats: Object` — Snapshot of block-level formats at the current selection.
+- `styles: Object` — Resolved font / color values at the current selection.
+
+---
+
+### Toolbar itemClicked arguments
+
+Event arguments for `toolbarSettings.itemClicked`, raised when a toolbar item is clicked. The type is not exported; it is inferred from `ToolbarSettingsModel`.
+
+#### Properties
+
+- `item?: ToolbarItemModel` — Normalized item: `id` (built-in name such as `'Bold'`, or a custom item's `id` / `actionId`), `source`, `controlType`, `command?`, `toolbarItem`, `shortcut?`, `value?`.
+- `event?: Event` — The originating DOM event.
 
 ---
 
@@ -429,6 +484,8 @@ Source: <https://ej2.syncfusion.com/angular/documentation/api/richtexteditor-ui/
 Enumerates the dialog types supported by the editor for inserting links, images, audio, video, and tables.
 
 - `InsertImage` — Defines `DialogType` for inserting an image.
+- `InsertAudio` — Defines `DialogType` for inserting an audio file.
+- `InsertVideo` — Defines `DialogType` for inserting a video.
 - `InsertLink` — Defines `DialogType` for inserting a link.
 - `InsertTable` — Defines `DialogType` for inserting a table.
 

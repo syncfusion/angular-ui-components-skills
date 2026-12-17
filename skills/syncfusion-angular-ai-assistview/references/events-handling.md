@@ -10,7 +10,7 @@
   - [AttachmentRemoving Event](#attachmentremoving-event)
 - [Event Arguments Reference](#event-arguments-reference)
 - [Event Handling Patterns](#event-handling-patterns)
-- [Mention Events](#mention-events)
+- [Connector and Skill Mention Events](#connector-and-skill-mention-events)
 
 ---
 
@@ -861,89 +861,7 @@ public onAttachmentUploadSuccess = (args: UploadingEventArgs) => {
 
 ---
 
-## Mention Events
+## Connector and Skill Mention Events
 
-### mentionSelect Event
+Connectors and skills mentioned in a prompt are not a separate event. The [promptRequest](#promptrequest-event) event passes the ids of the mentioned connectors, skills and files in the `mentions` field of its arguments. See [Connectors and Skills](connectors-and-skills.md).
 
-The `mentionSelect` event is triggered when a user selects an item from the mention suggestion popup. It exposes the selected item data so you can capture the choice, pre-load context, or trigger follow-up actions.
-
-> For full mention configuration (`mentionChar`, `dataSource`, `fields`, `query`, `filterType`, `highlight`, `showMentionChar`, `popupWidth/Height`, `displayTemplate`, `itemTemplate`, `noRecordsTemplate`), see [mentions.md](mentions.md).
-
-#### MentionSelectEventArgs Properties
-
-| Property | Type | Description |
-|----------|------|-------------|
-| `cancel` | `boolean` | Specifies whether the mention selection should be canceled. Set to `true` to prevent the default selection action. |
-| `event` | `Event` | Specifies the original event that triggered the mention selection. Provides access to the underlying browser event details. |
-| `isInteracted` | `boolean` | Specifies whether the selection was initiated through user interaction. Returns `true` when the action is performed directly by the user. |
-| `itemData` | `FieldSettingsModel` | Specifies the data associated with the selected mention item. Contains the field settings information for the selected mention. |
-| `name` | `string` | Specifies the name of the event. |
-
-#### Per-Mention Handler vs. Global Event
-
-You can attach a `mentionSelect` callback to a single mention entry (recommended when different groups need different behavior) **or** listen to a single event on the component that handles every mention group via `args.mentionChar`.
-
-#### Example: Per-Mention Selection Handler
-
-```ts
-import { Component, ViewChild } from "@angular/core";
-import { AIAssistViewComponent, AIAssistViewModule, MentionSelectEventArgs } from "@syncfusion/ej2-angular-interactive-chat";
-
-@Component({
-  imports: [AIAssistViewModule],
-  standalone: true,
-  selector: "app-root",
-  template: ` <ejs-aiassistview
-      id="mention-select"
-      #aiAssistViewComponent
-      promptPlaceholder="Type '@' for agents or '/' for commands..."
-      [mentions]="mentions"
-      (promptRequest)="onPromptRequest()"
-    ></ejs-aiassistview>
-    <p>Selected mention: {{ selectedMention }}</p>`,
-})
-export class AppComponent {
-  @ViewChild("aiAssistViewComponent")
-  public aiAssistViewComponent!: AIAssistViewComponent;
-  public selectedMention: string = "";
-
-  public agents: any[] = [
-    { id: "TechSupport", name: "TechSupport" },
-    { id: "HRAssistant", name: "HRAssistant" },
-    { id: "KnowledgeBase", name: "KnowledgeBase" },
-  ];
-  public commands: any[] = [
-    { id: "table", name: "/table" },
-    { id: "rewrite", name: "/rewrite" },
-    { id: "checklist", name: "/checklist" },
-  ];
-
-  public mentionSelect = (args: MentionSelectEventArgs): void => {
-    const item: any = args.itemData;
-    this.selectedMention = item?.name || item?.id || '';
-  };
-
-  public mentions: any[] = [
-    {
-      mentionChar: "@",
-      dataSource: this.agents,
-      fields: { text: "name", value: "id" },
-      mentionSelect: this.mentionSelect,
-    },
-    {
-      mentionChar: "/",
-      dataSource: this.commands,
-      showMentionChar: false,
-      fields: { text: "name", value: "id" },
-      mentionSelect: this.mentionSelect,
-    },
-  ];
-
-  public onPromptRequest = () => {
-    setTimeout(() => {
-      let defaultResponse = 'For real-time prompt processing, connect the AIAssistView component to your preferred AI service, such as OpenAI or Azure Cognitive Services. Ensure you obtain the necessary API credentials to authenticate and enable seamless integration.';
-      this.aiAssistViewComponent.addPromptResponse(defaultResponse);
-    }, 1000);
-  };
-}
-```

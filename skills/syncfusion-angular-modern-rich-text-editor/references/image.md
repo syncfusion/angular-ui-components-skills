@@ -21,12 +21,16 @@
   - [Text Wrap (`WrapText`)](#text-wrap-wraptext)
   - [Alignment (`Align`)](#alignment-align)
   - [Remove](#remove)
+  - [Commands](#commands-commandsimage)
+  - [Resize events](#resize-events)
   - [Customizing Quick Toolbar Items](#customizing-quick-toolbar-items)
 - [Remote Image Upload](#remote-image-upload)
   - [Writing an Endpoint for Image Upload](#writing-an-endpoint-for-image-upload)
+  - [Server-Side Configuration](#server-side-configuration)
   - [Rename Images Before Inserting](#rename-images-before-inserting)
   - [Secure image upload with authentication](#secure-image-upload-with-authentication)
 - [Keyboard shortcut](#keyboard-shortcut)
+- [Pitfalls and Troubleshooting](#pitfalls-and-troubleshooting)
 - [API Reference](#api-reference)
   - [ImageDisplayMode](#imagedisplaymode)
   - [ImageSaveFormat](#imagesaveformat)
@@ -44,6 +48,8 @@
 
 ## Overview
 
+Image upload needs `imageExtension`, which is included in `standardExtension` but not in `basicExtension`. Bind extensions with `[extensions]="extensions"`; the `Image` item is not in the default toolbar, so add it to `toolbarSettings.items`. For video, audio, `commands()` builders, upload paths and file events see [media.md](media.md).
+
 Image insertion in the Modern Rich Text Editor supports multiple methods to accommodate different workflows and use cases. The editor provides flexible options for inserting images from local storage and web URLs. This reference covers allowed formats, size restrictions, save formats, display options, resizing, the image quick toolbar, and remote upload.
 
 ## Insert Images
@@ -55,17 +61,18 @@ Image insertion in the Modern Rich Text Editor supports multiple methods to acco
 To upload images from your local machine, click the `Image` tool in the toolbar. By default, this tool opens a dialog box where you can browse and select an image to insert from your local machine.
 
 ```ts
-public imageSettings: object = {
+public imageSettings: ImageSettingsModel = {
     uploadUrl: 'https://api.example.com/upload',
     imageUrl: '/uploads/'
 };
-public toolbarSettings: object = {
+public toolbarSettings: ToolbarSettingsModel = {
     items: ['Image']
 };
 ```
 
 ```html
 <ejs-richtexteditor-ui
+    [extensions]="extensions"
     [imageSettings]="imageSettings"
     [toolbarSettings]="toolbarSettings">
 </ejs-richtexteditor-ui>
@@ -76,17 +83,18 @@ public toolbarSettings: object = {
 To insert an image from an online source, click the `Image` tool in the toolbar. By default, this tool opens a dialog box with an input field where you can provide the image URL from the web to insert the image.
 
 ```ts
-public imageSettings: object = {
+public imageSettings: ImageSettingsModel = {
     uploadUrl: 'https://api.example.com/upload',
     imageUrl: '/uploads/'
 };
-public toolbarSettings: object = {
+public toolbarSettings: ToolbarSettingsModel = {
     items: ['Image']
 };
 ```
 
 ```html
 <ejs-richtexteditor-ui
+    [extensions]="extensions"
     [imageSettings]="imageSettings"
     [toolbarSettings]="toolbarSettings">
 </ejs-richtexteditor-ui>
@@ -108,7 +116,7 @@ The [`allowedTypes`](https://ej2.syncfusion.com/angular/documentation/api/richte
 - WebP (`.webp`)
 
 ```ts
-public imageSettings: object = {
+public imageSettings: ImageSettingsModel = {
     allowedTypes: ['.jpg', '.jpeg', '.png', '.gif', '.bmp', '.svg', '.webp']
 };
 ```
@@ -118,7 +126,7 @@ public imageSettings: object = {
 The [`maxFileSize`](https://ej2.syncfusion.com/angular/documentation/api/richtexteditor-ui/imagesettings#maxFileSize) property specifies the maximum permitted image file size in bytes.
 
 ```ts
-public imageSettings: object = {
+public imageSettings: ImageSettingsModel = {
     // File size restriction (in bytes)
     maxFileSize: 5242880           // 5MB in bytes
 };
@@ -131,7 +139,7 @@ The RichTextEditor supports two primary formats for saving images: Blob (server-
 #### Blob Format (Recommended - Default)
 
 ```ts
-public imageSettings: object = {
+public imageSettings: ImageSettingsModel = {
     saveFormat: 'Blob'
 };
 ```
@@ -139,10 +147,19 @@ public imageSettings: object = {
 #### Base64 Format
 
 ```ts
-public imageSettings: object = {
+public imageSettings: ImageSettingsModel = {
     saveFormat: 'Base64'
 };
 ```
+
+When `uploadUrl` is `null`, picked, dropped and pasted images stay on the client:
+
+| `saveFormat` | Resulting `src` | Survives save/reload? |
+| --- | --- | --- |
+| `'Blob'` (default) | `blob:` object URL | No. Valid only in the current page; use for previews. |
+| `'Base64'` | `data:image/...;base64,...` | Yes, but about 1.33x file size. |
+
+If `imageUrl` is set but `uploadUrl` is not, a file picked in the dialog is inserted as `imageUrl + fileName`.
 
 ### Limitations of Base64 & Blob
 
@@ -173,7 +190,7 @@ Configure custom dimensions or preset sizes for images with min/max constraints.
 
 ```ts
 import { Component } from '@angular/core';
-import { RichTextEditorUIModule } from '@syncfusion/ej2-angular-richtexteditor-ui';
+import { RichTextEditorUIModule, standardExtension, ImageSettingsModel, RichTextEditorUIModel } from '@syncfusion/ej2-angular-richtexteditor-ui';
 
 @Component({
     imports: [RichTextEditorUIModule],
@@ -182,8 +199,9 @@ import { RichTextEditorUIModule } from '@syncfusion/ej2-angular-richtexteditor-u
     templateUrl: './app.component.html'
 })
 export class App {
+    public extensions: object[] = [standardExtension];
     // Enable Dimension in quick toolbar
-    public imageSettings: object = {
+    public imageSettings: ImageSettingsModel = {
         uploadUrl: 'https://api.example.com/upload',
         imageUrl: '/uploads/',
         dimension: {
@@ -195,7 +213,7 @@ export class App {
             maxHeight: '800px'
         }
     };
-    public quickToolbarSettings: object = {
+    public quickToolbarSettings: RichTextEditorUIModel['quickToolbarSettings'] = {
         image: ['AltText', 'Caption', '|', 'Align', 'Display', 'WrapText', '|', 'Dimension', 'Replace', 'Remove']
     };
 }
@@ -203,10 +221,17 @@ export class App {
 
 ```html
 <ejs-richtexteditor-ui
+    [extensions]="extensions"
     [imageSettings]="imageSettings"
     [quickToolbarSettings]="quickToolbarSettings">
 </ejs-richtexteditor-ui>
 ```
+
+What the source uses from `dimension`:
+- `width` / `height` apply to dialog-inserted images only when they resolve to pixels (a number or `'300px'`); `'auto'` and `%` values insert without a size.
+- `minWidth` / `minHeight` are the lower bound for the resize handles.
+- `maxWidth` / `maxHeight` are accepted but **not enforced**. Constrain with CSS if needed.
+- `dimension` is a plain object: assign a new object to change it at runtime.
 
 ### Image Display Options
 
@@ -222,7 +247,7 @@ Configure how images are rendered in the document - either flowing with text or 
 
 ```ts
 import { Component } from '@angular/core';
-import { RichTextEditorUIModule } from '@syncfusion/ej2-angular-richtexteditor-ui';
+import { RichTextEditorUIModule, standardExtension, ImageSettingsModel, RichTextEditorUIModel } from '@syncfusion/ej2-angular-richtexteditor-ui';
 
 @Component({
     imports: [RichTextEditorUIModule],
@@ -231,12 +256,13 @@ import { RichTextEditorUIModule } from '@syncfusion/ej2-angular-richtexteditor-u
     templateUrl: './app.component.html'
 })
 export class App {
+    public extensions: object[] = [standardExtension];
     // Enable Display in quick toolbar
-    public imageSettings: object = {
+    public imageSettings: ImageSettingsModel = {
         uploadUrl: 'https://api.example.com/upload',
         imageUrl: '/uploads/'
     };
-    public quickToolbarSettings: object = {
+    public quickToolbarSettings: RichTextEditorUIModel['quickToolbarSettings'] = {
         image: ['AltText', 'Caption', '|', 'Align', 'Display', 'WrapText', '|', 'Dimension', 'Replace', 'Remove']
     };
 }
@@ -244,6 +270,7 @@ export class App {
 
 ```html
 <ejs-richtexteditor-ui
+    [extensions]="extensions"
     [imageSettings]="imageSettings"
     [quickToolbarSettings]="quickToolbarSettings">
 </ejs-richtexteditor-ui>
@@ -257,7 +284,7 @@ The [`resize`](https://ej2.syncfusion.com/angular/documentation/api/richtextedit
 
 ```ts
 import { Component } from '@angular/core';
-import { RichTextEditorUIModule } from '@syncfusion/ej2-angular-richtexteditor-ui';
+import { RichTextEditorUIModule, standardExtension, ImageSettingsModel, RichTextEditorUIModel } from '@syncfusion/ej2-angular-richtexteditor-ui';
 
 @Component({
     imports: [RichTextEditorUIModule],
@@ -266,8 +293,9 @@ import { RichTextEditorUIModule } from '@syncfusion/ej2-angular-richtexteditor-u
     templateUrl: './app.component.html'
 })
 export class App {
+    public extensions: object[] = [standardExtension];
     // Enable Image Resize with min/max constraints
-    public imageSettings: object = {
+    public imageSettings: ImageSettingsModel = {
         uploadUrl: 'https://api.example.com/upload',
         imageUrl: '/uploads/',
         resize: true,  // Enable resizing (default: true)
@@ -278,7 +306,7 @@ export class App {
             maxHeight: '600px'
         }
     };
-    public quickToolbarSettings: object = {
+    public quickToolbarSettings: RichTextEditorUIModel['quickToolbarSettings'] = {
         image: ['AltText', 'Caption', '|', 'Align', 'Display', 'WrapText', '|', 'Dimension', 'Replace', 'Remove']
     };
 }
@@ -286,6 +314,7 @@ export class App {
 
 ```html
 <ejs-richtexteditor-ui
+    [extensions]="extensions"
     [imageSettings]="imageSettings"
     [quickToolbarSettings]="quickToolbarSettings">
 </ejs-richtexteditor-ui>
@@ -314,13 +343,13 @@ Captions are rendered as `<figcaption>` elements inside a `<figure>` container.
 
 ```ts
 // Enable Caption in quick toolbar
-public quickToolbarSettings: object = {
+public quickToolbarSettings: RichTextEditorUIModel['quickToolbarSettings'] = {
     image: ['Caption']
 };
 ```
 
 ```html
-<ejs-richtexteditor-ui [quickToolbarSettings]="quickToolbarSettings"></ejs-richtexteditor-ui>
+<ejs-richtexteditor-ui [extensions]="extensions" [quickToolbarSettings]="quickToolbarSettings"></ejs-richtexteditor-ui>
 ```
 
 #### Alt Text
@@ -329,7 +358,7 @@ Use the Alt Text quick toolbar item to add descriptive alternative text for the 
 
 ```ts
 // Enable Alt Text in quick toolbar (default)
-public quickToolbarSettings: object = {
+public quickToolbarSettings: RichTextEditorUIModel['quickToolbarSettings'] = {
     image: ['AltText']
 };
 ```
@@ -340,7 +369,7 @@ Use the Replace quick toolbar item to replace the currently selected image with 
 
 ```ts
 // Enable Replace in quick toolbar
-public quickToolbarSettings: object = {
+public quickToolbarSettings: RichTextEditorUIModel['quickToolbarSettings'] = {
     image: ['Replace']
 };
 ```
@@ -351,7 +380,7 @@ Control how text flows around the selected image using the Text Wrap quick toolb
 
 ```ts
 // Enable WrapText in quick toolbar
-public quickToolbarSettings: object = {
+public quickToolbarSettings: RichTextEditorUIModel['quickToolbarSettings'] = {
     image: ['WrapText']
 };
 ```
@@ -367,7 +396,7 @@ Set horizontal alignment of the selected image using the Alignment quick toolbar
 
 ```ts
 // Enable Align in quick toolbar
-public quickToolbarSettings: object = {
+public quickToolbarSettings: RichTextEditorUIModel['quickToolbarSettings'] = {
     image: ['Align']
 };
 ```
@@ -384,7 +413,7 @@ Delete the selected image from the editor using the Remove quick toolbar item. T
 
 ```ts
 // Enable Remove in quick toolbar (recommended)
-public quickToolbarSettings: object = {
+public quickToolbarSettings: RichTextEditorUIModel['quickToolbarSettings'] = {
     image: ['Remove']
 };
 ```
@@ -406,7 +435,7 @@ The default image quick toolbar includes:
 
 ```ts
 import { Component } from '@angular/core';
-import { RichTextEditorUIModule } from '@syncfusion/ej2-angular-richtexteditor-ui';
+import { RichTextEditorUIModule, standardExtension, ImageSettingsModel, RichTextEditorUIModel } from '@syncfusion/ej2-angular-richtexteditor-ui';
 
 @Component({
     imports: [RichTextEditorUIModule],
@@ -415,21 +444,52 @@ import { RichTextEditorUIModule } from '@syncfusion/ej2-angular-richtexteditor-u
     templateUrl: './app.component.html'
 })
 export class App {
-    public quickToolbarSettings: object = {
+    public extensions: object[] = [standardExtension];
+    public quickToolbarSettings: RichTextEditorUIModel['quickToolbarSettings'] = {
         image: ['AltText', 'Caption', '|', 'Align', 'Display', 'WrapText', '|', 'Dimension', 'Replace', 'Remove']
     };
 }
 ```
 
 ```html
-<ejs-richtexteditor-ui [quickToolbarSettings]="quickToolbarSettings"></ejs-richtexteditor-ui>
+<ejs-richtexteditor-ui [extensions]="extensions" [quickToolbarSettings]="quickToolbarSettings"></ejs-richtexteditor-ui>
 ```
+
+### Commands (`commands().image()`)
+
+Use the component instance (`@ViewChild('editor') rteObj`) and finish every chain with `apply()`.
+
+```ts
+this.rteObj.commands().image()
+    .insertImage({ src: 'https://example.com/logo.png', alt: 'Logo', width: 200, display: 'block' })
+    .apply();
+this.rteObj.commands().image().altText('Team photo').apply();
+this.rteObj.commands().image().align('center').apply();
+this.rteObj.commands().image().dimension(320, 240).apply();
+```
+
+| Method | Arguments |
+| --- | --- |
+| `insertImage(payload)` | `src` (required), `alt`, `title`, `width`, `height` (pixels), `display` (`'inline' \| 'block'`; the setting uses `'break'`), `attributes` |
+| `updateImage(payload)` | Same fields plus `target?: { src?, id? }`; `null` width/height clears |
+| `altText(alt)`, `caption()`, `remove()` | Act on the selected image |
+| `align(value)` | `'left' \| 'center' \| 'right' \| 'none'` |
+| `display(mode)` | `'block' \| 'inline'` |
+| `wrapText(value)` | `'left' \| 'right' \| 'none'` |
+| `dimension(width?, height?)` | `number \| null` |
+| `replace(src)` | Replaces directly; does not raise `fileRemoving` (only the Replace dialog does) |
+
+### Resize events
+
+Image and video resizing raise `(resizeStart)` (`ResizeStartEventArgs`, set `args.cancel = true` to stop), `(resizing)` (`ResizingEventArgs`) and `(resizeStop)` (`ResizeStopEventArgs`). Args carry `element`, `width`, `height` (plus `originalWidth` / `originalHeight` for `resizing` and `resizeStop`). The editor resize grip raises the same events, so check `args.element`. Table column resizing does not.
 
 ## Remote Image Upload
 
 Remote image upload enables centralized image management on your server, providing better control over storage, performance, and security. This section covers implementing a complete server-side upload pipeline with authentication and validation.
 
 ### Writing an Endpoint for Image Upload
+
+Requests are `POST` `multipart/form-data` with the file in the field `UploadFiles`; any 2xx status is success. Add extra form fields through `args.customFormData` in `beforeFileUpload` / `fileUploading`. If `imageUrl` is not set, the final `src` comes from `args.file.fileSource` (set it in `fileUploadSuccess`, or return JSON with `url`, `fileSource`, `location` or `link` on the paste/drop path). If neither is available, `fileUploadFailed` is raised with `'imageUrl is not configured for the uploaded image.'`. `removeUrl` is called only when a user removes an uploaded file from the dialog's list, not when an image is deleted from the document.
 
 When a user uploads an image through the RichTextEditor, the component sends the file to your server using the form field name `UploadFiles`. Your server processes the file and returns a JSON response containing the filename, which the editor combines with the [`imageUrl`](https://ej2.syncfusion.com/angular/documentation/api/richtexteditor-ui/imagesettings#imageUrl) setting to create the final image source.
 
@@ -438,7 +498,7 @@ When a user uploads an image through the RichTextEditor, the component sends the
 Configure the Modern Rich Text Editor component with the upload endpoint and base URL:
 
 ```ts
-public imageSettings: object = {
+public imageSettings: ImageSettingsModel = {
     uploadUrl: 'https://api.example.com/images/upload',  // POST endpoint for uploads
     imageUrl: '/uploads/',                               // Base URL to resolve uploaded filenames
     removeUrl: 'https://api.example.com/images/remove',  // DELETE endpoint for removal
@@ -448,8 +508,43 @@ public imageSettings: object = {
 ```
 
 ```html
-<ejs-richtexteditor-ui [imageSettings]="imageSettings"></ejs-richtexteditor-ui>
+<ejs-richtexteditor-ui [extensions]="extensions" [imageSettings]="imageSettings"></ejs-richtexteditor-ui>
 ```
+
+#### Server-Side Configuration
+
+```cs
+// SERVER-SIDE: ASP.NET Core host configuration (program.cs)
+using Microsoft.Extensions.FileProviders;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddControllers();
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAllOrigins", policy =>
+        policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod()); // restrict origins in production
+});
+builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(options =>
+{
+    options.MultipartBodyLengthLimit = 10 * 1024 * 1024; // 10 MB
+});
+
+var app = builder.Build();
+app.UseHttpsRedirection();
+app.UseStaticFiles();
+
+var richTextFolderProvider = new PhysicalFileProvider(
+    Path.Combine(app.Environment.ContentRootPath, "wwwroot", "RichTextEditor"));
+app.UseStaticFiles(new StaticFileOptions { FileProvider = richTextFolderProvider, RequestPath = "/public" });
+
+app.UseRouting();
+app.UseCors("AllowAllOrigins");
+app.UseAuthorization();
+app.MapControllers();
+app.Run();
+```
+
+> The server snippets are labelled `cs` because they are C# code, not TypeScript.
 
 ### Rename Images Before Inserting
 
@@ -458,7 +553,7 @@ You can implement server-side renaming to ensure all uploaded images follow your
 #### Client-Side Configuration
 
 ```ts
-public imageSettings: object = {
+public imageSettings: ImageSettingsModel = {
     uploadUrl: 'https://api.example.com/images/upload',
     imageUrl: '/uploads/'
 };
@@ -466,17 +561,45 @@ public imageSettings: object = {
 
 ```html
 <ejs-richtexteditor-ui
+    [extensions]="extensions"
     [imageSettings]="imageSettings"
     (fileUploadSuccess)="onFileUploadSuccess($event)">
 </ejs-richtexteditor-ui>
 ```
 
 ```ts
-public onFileUploadSuccess(args: any): void {
+public onFileUploadSuccess(args: FileUploadSuccessEventArgs): void {
     if (args.source === 'Image') {
         console.log('Image uploaded successfully');
         console.log('Renamed filename:', args.response);
     }
+}
+```
+
+Server side (ASP.NET Core), return the renamed file so the editor resolves it through `imageSettings.imageUrl`:
+
+```cs
+[HttpPost("SaveFile")]
+[Authorize]
+public IActionResult SaveFile([FromForm] IList<IFormFile> UploadFiles)
+{
+    if (UploadFiles == null || UploadFiles.Count == 0)
+    {
+        return BadRequest(new { error = "No file provided" });
+    }
+    var file = UploadFiles[0];
+    var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+    var timestamp = DateTime.UtcNow.ToString("yyyyMMddHHmmssfff");
+    var newFilename = $"img-user{userId}-{timestamp}{Path.GetExtension(file.FileName)}";
+
+    var webRoot = _webHostEnvironment.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+    var uploadsPath = Path.Combine(webRoot, "uploads");
+    Directory.CreateDirectory(uploadsPath);
+    using (var fs = System.IO.File.Create(Path.Combine(uploadsPath, newFilename)))
+    {
+        file.CopyTo(fs);
+    }
+    return Ok(new { name = newFilename });
 }
 ```
 
@@ -487,7 +610,7 @@ You can add additional data with the image uploaded from the Modern Rich Text Ed
 #### Client-Side Configuration
 
 ```ts
-public imageSettings: object = {
+public imageSettings: ImageSettingsModel = {
     uploadUrl: 'https://api.example.com/images/upload',
     imageUrl: '/uploads/'
 };
@@ -495,14 +618,48 @@ public imageSettings: object = {
 
 ```html
 <ejs-richtexteditor-ui
+    [extensions]="extensions"
     [imageSettings]="imageSettings"
     (fileUploading)="onFileUploading($event)">
 </ejs-richtexteditor-ui>
 ```
 
 ```ts
-public onFileUploading(args: any): void {
+public onFileUploading(args: FileUploadingEventArgs): void {
     args.currentRequest.setRequestHeader('Authorization', 'Syncfusion');
+}
+```
+
+`setRequestHeader` works in the dialog upload path. In the paste/drop path `fileUploading` is raised before the request is opened, so it throws `InvalidStateError`. Use the guarded example in [media.md](media.md#common-use-cases) or cookie-based auth.
+
+Server side (ASP.NET Core), check the header and validate the file name:
+
+```cs
+[HttpPost("SaveFile")]
+[EnableCors("AllowAllOrigins")]
+public IActionResult SaveFile(IList<IFormFile> UploadFiles)
+{
+    string? authorizationHeader = Request.Headers["Authorization"].FirstOrDefault();
+    if (string.IsNullOrEmpty(authorizationHeader))
+    {
+        return StatusCode(401, new { error = "Authorization header missing" });
+    }
+    if (UploadFiles == null || UploadFiles.Count != 1)
+    {
+        return BadRequest("Exactly one file is allowed per request.");
+    }
+    var uploadFile = UploadFiles[0];
+    string fileName = Path.GetFileName(uploadFile.FileName);
+    if (fileName.Length > 255 || fileName.Contains(".."))
+    {
+        return BadRequest("Invalid file name.");
+    }
+    string filePath = Path.Combine(_webHostEnvironment.WebRootPath, "RichTextEditor", fileName);
+    using (FileStream fs = System.IO.File.Create(filePath))
+    {
+        uploadFile.CopyTo(fs);
+    }
+    return Ok("Files saved successfully.");
 }
 ```
 
@@ -511,6 +668,18 @@ public onFileUploading(args: any): void {
 | Action | Windows / Linux | macOS | Description |
 | :--- | :--- | :--- | :--- |
 | **Insert Image** | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>I</kbd> | <kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>I</kbd> | Opens the image upload dialog. |
+
+To remap it, use the top-level `[keyBindings]` input (not `toolbarSettings`), for example `[keyBindings]="{ image: 'ctrl+alt+i' }"`. See [toolbar.md](toolbar.md).
+
+## Pitfalls and Troubleshooting
+
+- **Button missing**: add `'Image'` to `toolbarSettings.items` and load `imageExtension` (or `standardExtension`) through `[extensions]`.
+- **Images vanish after reload**: `saveFormat: 'Blob'` without `uploadUrl` stores `blob:` URLs. Use `'Base64'` or upload to a server.
+- **Paste/drop**: images pasted or dragged into the content use the editor's own upload pipeline; SVG is never accepted from paste or drop.
+- **`maxWidth` / `maxHeight` have no effect**: not enforced in this version; use CSS.
+- **Percent widths ignored on insert**: only pixel values are applied.
+- **Old API names do not exist**: no `SlashCommandService` providers, `insertImageSettings`, `saveUrl`, `path`, `imageUploadSuccess`, `imageSelected`, `imageRemoving`, `beforeImageDrop`. Use `imageSettings.uploadUrl` / `imageUrl`, the `file*` outputs and `(beforeCommandExecute)` / `(commandExecuted)`.
+
 ---
 
 ## API Reference

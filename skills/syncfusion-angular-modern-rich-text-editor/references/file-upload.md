@@ -2,6 +2,7 @@
 
 ## Table of Contents
 - [Overview](#overview)
+- [Upload workflow](#upload-workflow)
 - [Event arguments](#event-arguments)
   - [BeforeFileDropEventArgs](#beforefiledropeventargs)
   - [BeforeFileUploadEventArgs](#beforefileuploadeventargs)
@@ -18,13 +19,68 @@
 
 This reference consolidates the event-argument types raised across the file upload lifecycle in the Modern Rich Text Editor: file drop, file selection, upload-in-progress, upload success, upload failure, and file removal. For the configuration surface (`imageSettings`, `imageSettings.uploadUrl`, `imageSettings.removeUrl`, `saveFormat`), see [Image Handling](image.md). For examples of subscribing to upload events on `<ejs-richtexteditor-ui>`, see the **Remote image upload** section of [Image Handling](image.md#remote-image-upload).
 
+## Upload workflow
+
+The typed upload pipeline is used by the `Image` feature (the only one that routes through it). All seven event-args carry the same `source` field (`'Image'`), so one handler can branch on `args.source`.
+
+1. **Drop or paste** a file: `beforeFileDrop` (`BeforeFileDropEventArgs`) is declared, but the current source never raises it. Do not rely on it.
+2. **Select** a file from the dialog: `fileSelected`.
+3. **Per-file decisions**: `beforeFileUpload`, then per-request `fileUploading`.
+4. **Outcome**: `fileUploadSuccess` or `fileUploadFailed`.
+5. **Removal**: `fileRemoving` when an uploaded image is removed (Blob revocation client-side, or `removeUrl` POST server-side).
+
+Bind the events as template outputs:
+
+```ts
+import { Component } from '@angular/core';
+import {
+  RichTextEditorUIModule, standardExtension, ImageSettingsModel,
+  FileUploadingEventArgs, FileUploadSuccessEventArgs,
+  FileUploadFailedEventArgs, FileRemovingEventArgs
+} from '@syncfusion/ej2-angular-richtexteditor-ui';
+
+@Component({
+  imports: [RichTextEditorUIModule],
+  standalone: true,
+  selector: 'app-root',
+  template: `<ejs-richtexteditor-ui [extensions]="extensions" [imageSettings]="imageSettings"
+    (fileUploading)="onUploading($event)" (fileUploadSuccess)="onSuccess($event)"
+    (fileUploadFailed)="onFailed($event)" (fileRemoving)="onRemoving($event)"></ejs-richtexteditor-ui>`
+})
+export class AppComponent {
+  public extensions = [standardExtension];
+  public imageSettings: ImageSettingsModel = {
+    uploadUrl: 'https://api.example.com/images/upload',
+    imageUrl: '/uploads/'
+  };
+  public onUploading(args: FileUploadingEventArgs): void {
+    args.currentRequest?.setRequestHeader('Authorization', 'Bearer <token>');
+  }
+  public onSuccess(args: FileUploadSuccessEventArgs): void {
+    console.log(args.source, args.file?.name);
+  }
+  public onFailed(args: FileUploadFailedEventArgs): void {
+    console.log('Upload failed', args.statusText);
+  }
+  public onRemoving(args: FileRemovingEventArgs): void {
+    args.cancel = false; // set true to keep the image
+  }
+}
+```
+
+Notes:
+
+- Image upload needs `imageExtension` (included in `standardExtension`, not in `basicExtension`).
+- The upload form field name is `UploadFiles`; the server returns the file name, which is combined with `imageSettings.imageUrl`.
+- Without `uploadUrl`, no server request is made and `imageSettings.saveFormat` (`'Blob'` or `'Base64'`) creates a local image source.
+
 ## Event arguments
 
 ### BeforeFileDropEventArgs
 
 Source: <https://ej2.syncfusion.com/angular/documentation/api/richtexteditor-ui/beforefiledropeventargs>
 
-Event args for `RichTextEditor.beforeFileDrop`. Raised when one or more files are dropped (or pasted) onto the editable area, before the image module routes them through the typed command pipeline.
+Event args for `RichTextEditor.beforeFileDrop`. Raised when one or more files are dropped (or pasted) onto the editable area, before the image module routes them through the typed command pipeline. The current source declares but does not raise this event.
 
 Set `args.cancel = true` to keep the document untouched.
 
@@ -151,4 +207,4 @@ Event args for `RichTextEditor.fileUploadFailed`. Extends the ej2 `FailureEventA
 ## See also
 
 - [Image Handling](image.md) — `imageSettings` configuration (`uploadUrl`, `removeUrl`, `imageUrl`, `allowedTypes`, `maxFileSize`, `saveFormat`, `dimension`, `display`, `resize`), Insert-Image dialog, image quick toolbar, remote upload examples.
-- [Editor Events](editor-events.md) — Component-level events (`change`, `created`, `destroyed`, `focus`, `blur`, `actionBegin`, `actionComplete`).
+- [Editor Events](editor-events.md) — Component-level events (`change`, `created`, `destroyed`, `focus`, `blur`, `beforeCommandExecute`, `commandExecuted`).

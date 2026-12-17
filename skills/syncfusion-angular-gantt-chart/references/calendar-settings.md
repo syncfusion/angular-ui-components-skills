@@ -5,6 +5,9 @@
 - [Calendar Settings Model](#calendar-settings-model)
 - [Project Calendar](#project-calendar)
 - [Task Calendars](#task-calendars)
+- [Task Calendar Inheritance](#task-calendar-inheritance)
+- [Recurring Holidays and Exceptions](#recurring-holidays-and-exceptions)
+- [Non-Working Time Highlight](#non-working-time-highlight)
 - [Working Hours and Duration Calculation](#working-hours-and-duration-calculation)
 - [Dependencies and Scheduling Behavior](#dependencies-and-scheduling-behavior)
 - [Holiday and Weekend Interaction](#holiday-and-weekend-interaction)
@@ -48,7 +51,7 @@ Important behavior:
 The `calendarSettings` property provides two primary configuration points:
 
 - `projectCalendar` — the default calendar used by all tasks unless a task calendar is explicitly assigned
-- `taskCalendar` — named calendars that can be assigned to individual tasks using `taskFields.calendarId`
+- `taskCalendars` — named calendars that can be assigned to individual tasks using `taskFields.calendarId`
 
 Common APIs and fields:
 
@@ -56,7 +59,7 @@ Common APIs and fields:
 |---|---|
 | `calendarSettings` | Root calendar configuration object |
 | `calendarSettings.projectCalendar` | Defines the default project calendar |
-| `calendarSettings.taskCalendar` | Defines one or more task calendars |
+| `calendarSettings.taskCalendars` | Defines one or more task calendars |
 | `taskFields.calendarId` | Maps a task to a specific task calendar |
 | `hoursPerDay` | Converts working duration into day-based duration units |
 | `workWeek` | Defines working days of the week |
@@ -347,6 +350,97 @@ If a task is assigned to resources and also has a `calendarId`, the task calenda
 
 ---
 
+## Task Calendar Inheritance
+
+A task calendar can reuse settings from another task calendar. Set `parentId` on the child calendar to the `calendarId` of the parent. The Gantt Chart checks the assigned calendar first, then its parents from nearest to farthest. A value set on the child wins. If the child leaves it unset, the nearest parent value applies.
+
+```ts
+calendarSettings: CalendarSettingsModel = {
+  projectCalendar: { workingTime: [{ from: 8, to: 17 }] },
+  taskCalendars: [
+    {
+      calendarId: 'company',
+      workWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+      workingTime: [{ from: 9, to: 12 }, { from: 13, to: 17 }],
+      holidays: [{ from: new Date('04/10/2026'), to: new Date('04/10/2026'), label: 'Company closure' }]
+    },
+    { calendarId: 'regional', parentId: 'company' }   // inherits workWeek, workingTime and holidays
+  ]
+};
+```
+
+The `regional` calendar in this example has no `workWeek`, `workingTime` or `holidays` of its own, so it uses the values from `company`.
+
+| Setting | Resolution |
+|---|---|
+| `workWeek` | An undefined value inherits the nearest defined value. An explicit `workWeek: []` does not inherit. It falls back to the global `workWeek`, then Monday to Friday. |
+| `workingTime` | An empty or undefined value uses the nearest non-empty value in the chain, then `projectCalendar.workingTime`. |
+| `weekWorkingTime` | A non-empty entry replaces the full schedule for its `dayOfWeek`. If a weekday is omitted, the nearest ancestor entry applies. An entry with `timeRange: []` continues to the ancestor. |
+| Date rules (holidays, exceptions) | The nearest calendar's rule wins across the chain. Inside one calendar, an exception beats a holiday. |
+
+Additional rules:
+
+- An exception with an omitted or empty `exceptionWorkingTime` keeps the effective schedule. It does not make the date non-working.
+- A recurring project holiday applies to a task only when neither the task calendar nor its ancestors define a holiday or exception for that date. Fixed project holidays and exceptions are never used as fallback for a task calendar.
+- Missing parents, self-references and parent cycles are ignored.
+
+---
+
+## Recurring Holidays and Exceptions
+
+Set `recurrence` on a holiday or a calendar exception to repeat it. The default is `null`. The `from` date is the anchor, and the `to` date sets the inclusive span that repeats for each occurrence. If `to` is omitted, only the anchor date repeats.
+
+```ts
+holidays: [
+  {
+    from: new Date('04/10/2026'),
+    to: new Date('04/10/2026'),
+    label: 'Company anniversary',
+    recurrence: { frequency: 'yearly', month: 4, dayOfMonth: 10, count: 3 }
+  }
+]
+```
+
+| Property | Type | Default | Purpose |
+|---|---|---|---|
+| `frequency` | `'daily'` \| `'weekly'` \| `'monthly'` \| `'yearly'` | `null` | Required recurrence pattern. |
+| `interval` | `number` | `1` | Positive number of frequency periods between occurrences. |
+| `daysOfWeek` | `DayOfWeek[]` | `null` | Unique weekday names, Sunday to Saturday, case-sensitive. |
+| `dayOfMonth` | `number` \| `'last'` | `null` | `1` to `31`, or `'last'`. |
+| `weekOfMonth` | `number` \| `'last'` | `null` | `1` to `4`, or `'last'`. Used with exactly one weekday. |
+| `month` | `number` | `null` | `1` to `12`, for yearly recurrence. |
+| `count` | `number` | `null` | Positive number of occurrence starts, including the anchor. |
+| `until` | `Date` \| `string` | `null` | Inclusive end date for occurrence starts. |
+
+Rules:
+
+- Use `count` or `until`, not both.
+- Do not combine `dayOfMonth` with `daysOfWeek` or `weekOfMonth`.
+- When recurrence is set, `from` is required and must match the chosen weekday, day, ordinal or month.
+- Days 29 to 31 and February 29 skip months or years that lack the day. Skipped dates do not count toward `count`.
+- An invalid recurrence on initialization is reported through `actionFailure`. The record then acts as a one-time fixed date. A record with invalid dates is skipped.
+- If a calendar update adds an invalid recurrence, `actionFailure` fires and the previous calendar configuration stays in place.
+- Dates are parsed as local dates. Date-only values can shift across time zones.
+
+---
+
+## Non-Working Time Highlight
+
+Two flags draw non-working periods on the timeline.
+
+| Property | Default | Purpose |
+|---|---|---|
+| `highlightProjectNonWorkingTime` | — | Shades non-working periods from `calendarSettings.projectCalendar`, such as holidays and weekends. |
+| `highlightTaskNonWorkingTime` | `false` | Shades non-working intervals from the task calendars assigned through `taskFields.calendarId`. |
+
+```html
+<ejs-gantt [highlightProjectNonWorkingTime]="true" [highlightTaskNonWorkingTime]="true"></ejs-gantt>
+```
+
+Use these flags to show the calendar on the timeline. Scheduling itself follows the calendar rules described above.
+
+---
+
 ## Best Practices
 
 - Use the project calendar for the default company schedule
@@ -362,7 +456,10 @@ If a task is assigned to resources and also has a `calendarId`, the task calenda
 ## Limitations
 
 - Task calendars are task-level, not row-group-level or hierarchy-level calendars
-- A task calendar replaces the project calendar for the assigned task instead of merging with it
+- Without `parentId`, a task calendar replaces the project calendar for the assigned task. With `parentId`, the task calendar inherits unset values from its ancestors, as described in [Task Calendar Inheritance](#task-calendar-inheritance). Project holidays and exceptions still do not apply to that task.
+- Recurrence expands up to 100 years past the scheduling window
+- A task calendar cannot represent zero working weekdays with `workWeek: []`. An explicit empty `workWeek` falls back to the global `workWeek`.
+- Calendar lookup is per task. There is no resource-specific calendar lookup.
 - Calendar rules affect scheduling calculations, but they do not override all manual date edits in `Manual` mode
 - `hoursPerDay` changes duration display and conversion behavior, but it does not change the task’s underlying working history
 - Calendar exceptions must be maintained carefully to avoid inconsistent scheduling results

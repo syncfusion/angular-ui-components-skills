@@ -151,7 +151,7 @@ export class AppComponent {
 
   onTranscriptChanged(args: TranscriptChangedEventArgs) {
     console.log('Transcript changed:', args.transcript);
-    console.log('Is interim result:', args.isInterim);
+    console.log('Is interim result:', args.interim);
     console.log('Event name:', args.name);
   }
 
@@ -269,10 +269,10 @@ Triggered when the transcript changes (including interim results if enabled):
 ```ts
 onTranscriptChanged(args: TranscriptChangedEventArgs) {
   console.log('Current transcript:', args.transcript);
-  console.log('Is interim:', args.isInterim);
+  console.log('Is interim:', args.interim);
   
   // Show live transcript to user
-  if (args.isInterim) {
+  if (args.interim) {
     this.displayInterimTranscript(args.transcript);
   } else {
     this.displayFinalTranscript(args.transcript);
@@ -281,10 +281,9 @@ onTranscriptChanged(args: TranscriptChangedEventArgs) {
 ```
 
 **TranscriptChangedEventArgs Properties:**
-- `name` (string) - Event name
 - `transcript` (string) - Current transcript text
-- `isInterim` (boolean) - Whether this is an interim or final result
-- `previousTranscript` (string) - Previous transcript value
+- `interim` (boolean) - `true` for an interim result, `false` for a final result
+- `event` (Event) - Original DOM event
 
 #### 4. onError Event
 
@@ -324,7 +323,7 @@ public speechToTextSettings: SpeechToTextSettingsModel = {
   enable: true,
   allowInterimResults: true,
   transcriptChanged: (args: TranscriptChangedEventArgs) => {
-    if (args.isInterim) {
+    if (args.interim) {
       // Show partial result with visual indicator
       console.log('Listening...', args.transcript);
     } else {
@@ -417,7 +416,7 @@ export class AppComponent {
   };
 
   onTranscriptChanged(args: TranscriptChangedEventArgs) {
-    if (args.isInterim) {
+    if (args.interim) {
       // Show interim results
       this.interimTranscript = args.transcript;
     } else {

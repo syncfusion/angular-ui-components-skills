@@ -4,7 +4,9 @@
 - [Basic Scroll Configuration](#basic-scroll-configuration)
 - [Scroll to Specific Row or Date](#scroll-to-specific-row-or-date)
 - [Virtual Scrolling (Row Virtualization)](#virtual-scrolling-row-virtualization)
+- [Cross-Page Dependency Rendering](#cross-page-dependency-rendering)
 - [Timeline Virtualization](#timeline-virtualization)
+- [DOM Virtualization](#dom-virtualization)
 - [Virtual Scrolling Limitations](#virtual-scrolling-limitations)
 - [Splitter (TreeGrid / Chart ratio)](#splitter-treegrid--chart-ratio)
 
@@ -66,6 +68,15 @@ For large datasets (thousands of tasks), enable virtual scrolling to render only
 
 ---
 
+## Cross-Page Dependency Rendering
+
+With `enableVirtualization` set to `true`, a dependency connector is drawn when one of its two endpoints is inside the current virtual row window. The other end routes to the edge of the view. The connector is omitted when both endpoints are outside the window.
+
+- Keep predecessor links mapped to stable task IDs, so the connector can find both endpoints as rows scroll.
+- This behavior belongs to row virtualization. It does not come from DOM virtualization or timeline virtualization.
+
+---
+
 ## Timeline Virtualization
 
 For wide timelines (multi-year projects with day-level granularity), reduce memory by loading timeline cells on demand:
@@ -83,6 +94,45 @@ For wide timelines (multi-year projects with day-level granularity), reduce memo
 ```
 
 Initially renders 3× the Gantt's width worth of timeline cells, loading more as the user scrolls horizontally.
+
+---
+
+## DOM Virtualization
+
+DOM virtualization limits how many rows the browser renders. The Gantt Chart renders the rows in the viewport plus a buffer of extra rows above and below it. Use it when the task list is long and the number of DOM elements matters.
+
+Enable it with three settings:
+
+| Setting | Type | Default | Purpose |
+|---|---|---|---|
+| `enableDomVirtualization` | `boolean` | `false` | Turns DOM virtualization on. |
+| `domVirtualizationSettings.rowBuffer` | `number` | `20` | Number of extra rows rendered above and below the visible rows. |
+| `DomVirtualizationService` | Service | — | Must be listed in `providers`. |
+
+```ts
+import { Component } from '@angular/core';
+import { GanttModule, DomVirtualizationService, SelectionService } from '@syncfusion/ej2-angular-gantt';
+
+@Component({
+  imports: [GanttModule],
+  standalone: true,
+  providers: [DomVirtualizationService, SelectionService],
+  selector: 'app-root',
+  template: `
+    <ejs-gantt height="450px" [dataSource]="data" [taskFields]="taskFields"
+      [allowSelection]="true" [enableDomVirtualization]="true"
+      [domVirtualizationSettings]="domVirtualizationSettings"
+      [highlightWeekends]="true"></ejs-gantt>
+  `
+})
+export class AppComponent {
+  public data: object[] = [];
+  public taskFields: object = { id: 'TaskID', name: 'TaskName', startDate: 'StartDate', duration: 'Duration', progress: 'Progress', parentID: 'ParentID' };
+  public domVirtualizationSettings: object = { rowBuffer: 20 };
+}
+```
+
+`rowBuffer` sets how many extra rows are rendered on each side. A larger value renders more rows; a smaller value renders fewer.
 
 ---
 

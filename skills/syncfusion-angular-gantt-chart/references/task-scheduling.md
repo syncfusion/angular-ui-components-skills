@@ -9,6 +9,8 @@
 - [Duration Units](#duration-units)
 - [Working Days and Hours](#working-days-and-hours)
 - [Baseline Dates](#baseline-dates)
+- [Multiple Baselines](#multiple-baselines)
+- [Inactive Tasks](#inactive-tasks)
 - [Work Scheduling (Effort-Driven)](#work-scheduling-effort-driven)
 - [Baseline template](#baseline-template)
 
@@ -510,6 +512,128 @@ export class GanttBaselineTemplateComponent implements OnInit {
 ```
 
 For the standard baseline setup, use `renderBaseline`, map `baselineStartDate` and `baselineEndDate` in `taskFields`, and set `baselineColor` or target the `.e-baseline-bar` class for styling. Remember that milestone baselines require `baselineDuration` to be set to `0`.
+
+---
+
+## Multiple Baselines
+
+A task can keep up to six baselines: the primary baseline (index 0) and five more (indexes 1 to 5). Each baseline stores its own start date, end date and duration. Use them to keep plans from different stages and compare them with the current schedule.
+
+Map the fields in `taskFields`:
+
+| Baseline | Start | End | Duration |
+|---|---|---|---|
+| 0 (primary) | `baselineStartDate` | `baselineEndDate` | `baselineDuration` |
+| 1 | `baselineStartDate1` | `baselineEndDate1` | `baselineDuration1` |
+| 2 | `baselineStartDate2` | `baselineEndDate2` | `baselineDuration2` |
+| 3 to 5 | `baselineStartDate3` to `5` | `baselineEndDate3` to `5` | `baselineDuration3` to `5` |
+
+```ts
+import { Component } from '@angular/core';
+import { GanttModule, TaskFieldsModel } from '@syncfusion/ej2-angular-gantt';
+
+@Component({
+  imports: [GanttModule],
+  standalone: true,
+  selector: 'app-root',
+  template: `
+    <ejs-gantt [dataSource]="data" [taskFields]="taskFields" [renderBaseline]="true"
+      [projectStartDate]="projectStartDate" [projectEndDate]="projectEndDate" height="450px"></ejs-gantt>
+  `
+})
+export class AppComponent {
+  public data: object[] = [];
+  public projectStartDate = new Date('2026-03-15');
+  public projectEndDate = new Date('2026-04-05');
+  public taskFields: TaskFieldsModel = {
+    id: 'TaskID', name: 'TaskName', startDate: 'StartDate', duration: 'Duration', progress: 'Progress', parentID: 'ParentID',
+    baselineStartDate: 'BaselineStartDate', baselineEndDate: 'BaselineEndDate', baselineDuration: 'BaselineDuration',
+    baselineStartDate1: 'BaselineStartDate1', baselineEndDate1: 'BaselineEndDate1', baselineDuration1: 'BaselineDuration1',
+    baselineStartDate2: 'BaselineStartDate2', baselineEndDate2: 'BaselineEndDate2', baselineDuration2: 'BaselineDuration2'
+  };
+}
+```
+
+### Capture a baseline with setBaseline
+
+`setBaseline(baselineIndex)` copies each task's current start date, end date and duration into the chosen baseline. Call it before a schedule revision to keep the current plan. The index runs from `0` to `5`.
+
+```ts
+@ViewChild('gantt') public gantt!: GanttComponent;
+
+public saveBaseline(index: number): void {
+  this.gantt.setBaseline(index);   // 0 = primary, 1 to 5 = additional
+}
+```
+
+### Show or clear a baseline
+
+| Method | Argument | Effect |
+|---|---|---|
+| `showBaseline(id)` | `'baseline0'` to `'baseline5'` | Shows or hides one baseline. |
+| `clearBaseline(id)` | `'baseline0'` to `'baseline5'` | Removes that baseline's data and keeps the others. |
+
+### Rendering and limits
+
+- With `renderBaseline: true`, the default display shows one baseline per task.
+- To draw more baselines on the taskbar, use `baselineTemplate`. The template reads the extra fields from the data source.
+- Restyle the default bar with `queryTaskbarInfo`, targeting `.e-baseline-bar`.
+- A milestone baseline needs `baselineDuration` set to `0`. Equal start and end dates without `baselineDuration: 0` make a one-day baseline.
+- The limit is six baselines per task: the primary plus five.
+
+---
+
+## Inactive Tasks
+
+Inactive tasks are tasks that the team has put on hold. They stay in the data and in the grid, but they are shown in an inactive style and do not drive scheduling.
+
+### Enable inactive tasks
+
+Inject `InactiveTaskService` and `EditService`, then map a boolean field to `taskFields.inactiveState`. A checkbox column then appears so users can change the state. The edit dialog also has the state on its Advanced tab.
+
+```ts
+import { Component } from '@angular/core';
+import { GanttModule, EditService, InactiveTaskService } from '@syncfusion/ej2-angular-gantt';
+
+@Component({
+  imports: [GanttModule],
+  standalone: true,
+  providers: [InactiveTaskService, EditService],
+  selector: 'app-root',
+  template: `
+    <ejs-gantt #gantt [dataSource]="data" [taskFields]="taskFields" [editSettings]="editSettings" height="450px"></ejs-gantt>
+  `
+})
+export class AppComponent {
+  public data: object[] = [
+    { TaskID: 1, TaskName: 'Phase 1', StartDate: new Date('04/01/2026'), Duration: 5, inActive: false },
+    { TaskID: 2, TaskName: 'Task A', StartDate: new Date('04/02/2026'), Duration: 3, ParentID: 1, inActive: false }
+  ];
+  public taskFields: object = { id: 'TaskID', name: 'TaskName', startDate: 'StartDate', duration: 'Duration', parentID: 'ParentID', inactiveState: 'inActive' };
+  public editSettings: object = { allowEditing: true, allowTaskbarEditing: true };
+}
+```
+
+### Update the state at runtime
+
+Declare the reference with `@ViewChild('gantt') public gantt!: GanttComponent;`, then call:
+
+```ts
+this.gantt.updateRecordByID({ TaskID: 2, inActive: true });   // one task, by ID
+this.gantt.updateInActiveTaskStateByID([{ id: 2, isInActive: true }, { id: 4, isInActive: false }]);   // several tasks
+```
+
+`updateRecordByID` takes the task ID and the data fields. Set the field that you mapped to `inactiveState`. `updateInActiveTaskStateByID` changes several tasks in one call. Each change is recorded as one action, so undo and redo can revert it when undo/redo is enabled.
+
+### Hierarchy and dependency rules
+
+- Marking a parent inactive marks all of its descendants inactive.
+- A parent is inactive when all of its children are inactive.
+- Reactivating a child reactivates its parent. Inactive siblings do not change.
+- A parent taskbar uses the inactive style when the parent is inactive.
+- Dependency links remain in the data. An inactive predecessor does not drive an active successor. An active predecessor still drives an inactive successor. A link between two inactive tasks is still validated.
+- Editing an inactive task changes only that task. Other tasks do not move.
+- Inactive tasks are excluded from the critical path. They never appear on it, and their end dates do not change the critical reference date.
 
 ---
 

@@ -15,16 +15,20 @@ The **Syncfusion AI AssistView** is a powerful Angular component that provides a
 **Key Capabilities:**
 - **Conversation Management** - Manage prompt-response pairs with history, persistence, and markdown rendering
 - **AI Service Integration** - Connect to OpenAI, Gemini, Ollama, Lite-LLM, and MCP providers with streaming support
-- **Chain of Thoughts** - Visualize AI reasoning as collapsible thinking blocks with multi-stage, dynamic status updates via the injectable `AssistThinking` module
-- **Generative UI** - Render interactive tools, charts, and custom components within AI responses using `blocks` and `registerToolUI`
+- **Chain of Thoughts** - Show the model's reasoning above each answer with `showReasoning`, `reasoning`, `reasoningDuration` and `reasoningEffort`, and show tool calls with `showToolCalls`
+- **Generative UI** - Let the model show cards, forms and buttons in a response with the `generativeUi` property and the built-in `show_ui` function
 - **Speech Features** - Built-in speech-to-text with 11 configurable properties and 4 events
 - **Toolbar System** - Four toolbar types (header, prompt, response, footer) with custom actions and tag directives
-- **Telemetry** - Built-in per-response telemetry button with metrics (status, duration, tool calls, tokens, model), `beforeReport` event for customization, and a `TelemetryData` argument on `addPromptResponse` to surface usage data
-- **Mentions** - Trigger-character-based mention picker in the prompt editor with local or `DataManager` data sources, filtering, highlighting, popup sizing, and display/item/no-records templates
+- **Response Metrics** - Show each response's duration and token usage with `showResponseMetrics`, and report them with the `usage` and `timing` details of `addPromptResponse`
+- **Connectors and Skills** - Mention connectors and skills in the prompt with `@` and `/`, configured with the `connectors`, `skills` and `mcpServers` properties
 - **View Management** - Multiple views with programmatic `activeView` control and dynamic switching
 - **Events & Interactions** - Typed event arguments (PromptRequestEventArgs, PromptChangedEventArgs, StopRespondingEventArgs)
 - **File Attachments** - Support for file uploads with type/size restrictions and the full attachment lifecycle events: `beforeAttachmentUpload`, `attachmentUploadSuccess`, `attachmentUploadFailure`, `attachmentRemoved`, `attachmentRemoving`, and `attachmentClick`
 - **Templates** - Customize prompts, responses, suggestions, banners, footers, and response animations with flexible templates including a per-response `responseAnimationTemplate` for branded loading states
+- **Agent Controls** - Human-in-the-loop tool approval, tool activity and multi-agent activity display, Ask/Plan/Agent modes, plans and checkpoints, and Auto/Bypass permission modes
+- **Conversation Workflow** - Conversation history, multiple-chat split view, quote selected text, prompt history recall, message queue and steering, answer feedback, and smart auto-scroll
+- **Rich Content** - Sources and citations, math equations (KaTeX) and Mermaid diagrams
+- **AI Primitives** - Standalone prompt input, tool call, approval card, agent activity, agent trace, agent and model selectors, conversation manager, citation viewer and generative UI renderer for custom interfaces
 - **Methods** - Programmatically add/update responses, execute prompts, and control component behavior
 - **Globalization** - Full RTL support and localization for 12+ languages with locale-based formatting
 - **Customizable UI** - Height, width, CSS classes, HTML attributes, and theme customization
@@ -49,6 +53,7 @@ The **Syncfusion AI AssistView** is a powerful Angular component that provides a
 - UI controls (clear button, scroll-to-bottom)
 - Component configuration (height, width, showHeader, cssClass, htmlAttributes)
 - State persistence with `enablePersistence`
+- Saving conversations with `conversationStorage` (`Memory`, `LocalStorage`, `Auto`)
 - Globalization and localization (locale property with 12+ languages)
 - RTL support with `enableRtl` for Arabic, Hebrew, Persian, Urdu
 
@@ -86,23 +91,18 @@ The **Syncfusion AI AssistView** is a powerful Angular component that provides a
 
 ### Chain of Thoughts
 📄 **Read:** [references/chain-of-thoughts.md](references/chain-of-thoughts.md)
-- Enabling reasoning visualization with the injectable `AssistThinking` module
-- Thinking block configuration (`blocks` property, `blockType: 'thinking'`)
-- Streaming multi-step reasoning with `addPromptResponse` and `isFinalUpdate`
-- Adding stages with the `stages` array and `ThinkingStage` properties
-- Stage status indicators (`completed`, `inprogress`, `failed`)
-- Inline context items with `editableContext` and `{index}` placeholders
-- Handling the `editableContextClicked` event
-- Customizing rendering with `blockTemplate` and `itemTemplate`
+- Showing the reasoning summary above each answer with `showReasoning`
+- Providing `reasoning` and `reasoningDuration` (`reasoningDurationMs` in `addPromptResponse` details)
+- Setting the effort of reasoning models with `reasoningEffort` (`minimal`, `low`, `medium`, `high`)
+- Showing tool calls with `showToolCalls`
 
 ### Generative UI
 📄 **Read:** [references/generative-ui.md](references/generative-ui.md)
-- Registering custom tools with `registerToolUI` (toolName, template, handler)
-- Configuring tool templates and interactive handler functions
-- Adding `tool` blocks to responses via `addPromptResponse` (`toolName`, `props`)
-- Configuring the AI service system prompt to return structured `blocks` JSON
-- Chaining follow-up prompts with `executePrompt` after tool interaction
-- Complete production example: recipe builder with custom and chart-based tools
+- Enabling the model's cards, forms and buttons with `generativeUi`
+- The built-in `show_ui` function: `type`, `title`, `fields`, `actions` and `wait_for_answer`
+- Waiting for a form answer (`{ action, values }`) and handling `{ skipped: true }`
+- Rendering your own specs with the Generative UI Renderer primitive
+- Source conflict: the UG `blockType` JSON format and `registerToolUI` rendering are not read by the source
 
 ### Text to Speech
 📄 **Read:** [references/text-to-speech.md](references/text-to-speech.md)
@@ -112,24 +112,148 @@ The **Syncfusion AI AssistView** is a powerful Angular component that provides a
 
 ### Telemetry
 📄 **Read:** [references/telemetry.md](references/telemetry.md)
-- Enabling per-response telemetry with `telemetrySettings.enable`
-- Filtering captured metrics with the `metrics` array (`status`, `duration`, `toolCalls`, `streamingChunks`, `model`, `inputTokens`, `outputTokens`, `totalTokens`, `reasoningTokens`, `cachedInputTokens`)
-- Customizing the report with the `beforeReport` event (mutate, augment with `customAttributes`, or return `null` to suppress)
-- Surfacing model and token usage via the optional `TelemetryData` argument to `addPromptResponse`
-- Passing domain-specific metrics through `TelemetryData.customAttributes`
-- Key behaviors: turn tracking, telemetry button states, duration formatting, metrics filter precedence, and regenerate flow
+- Showing each response's duration and token usage with `showResponseMetrics` (default `true`)
+- Reporting `usage` (token counts) and `timing` (`durationMs`, `ttftMs`, `streamMs`, `waitMs`) in the `details` argument of `addPromptResponse`
+- Cached input tokens, estimated counts and waiting time, with the edge cases of each field
 
-### Mentions
-📄 **Read:** [references/mentions.md](references/mentions.md)
-- Configuring the mention trigger character with `mentionChar` (e.g. `@` for agents, `/` for commands)
-- Registering multiple mention configurations on a single component (the `mentions` array)
-- Using local arrays or `DataManager` instances with the `dataSource` property
-- Mapping object-based sources with `fields` and applying additional filters with `Query`
-- Controlling match behavior via `filterType` (`Contains`, `StartsWith`, `EndsWith`) and `highlight`
-- Showing or hiding the trigger character in the editor with `showMentionChar`
-- Customizing popup dimensions with `popupWidth` / `popupHeight`
-- Customizing rendering with `displayTemplate`, `itemTemplate`, and `noRecordsTemplate`
-- Reacting to selections via the `mentionSelect` event and `MentionSelectEventArgs`
+### Human-in-the-Loop Approval
+📄 **Read:** [references/human-in-the-loop-approval.md](references/human-in-the-loop-approval.md)
+- Per-tool `permission` (`allow`, `ask`, `block`) and the `toolApproval` event payload
+- Editing tool arguments with `allowToolArgumentEditing`
+- Clarifying questions with `askUser` and `questionAnswered`
+- Host-driven approval with `responseWriter.requestToolApproval` and frontend actions with `registerClientAction` (`requireApproval`)
+
+### Tool Activity Display
+📄 **Read:** [references/tool-activity-display.md](references/tool-activity-display.md)
+- Showing tool-call cards with `showToolCalls` (default `true`) and the tool status values
+- Reporting tool calls from the host with `responseWriter.addToolCall` and `updateToolCall`
+- Custom result rendering with `toolResultTemplates` keyed by `server.tool`
+- Tool result kinds (`text`, `list`, `chart`, `diff`) and the `toolCalls` / `waitMs` metrics
+
+### Multi-Agent Activity
+📄 **Read:** [references/multi-agent-activity.md](references/multi-agent-activity.md)
+- Listing agents with `agents` and delegating with `subAgents`
+- Delegation is offered only in Agent mode; sub-agents get only their own tools
+- Host-driven runs with `responseWriter.startAgentRun`, `appendAgentText`, `addAgentToolCall`, `completeAgentRun` and `handoffTo`
+- Monitoring runs with the `agentActivity` event (`agentStarted`, `agentCompleted`, `agentHandoff`)
+
+### Agent, Plan, and Ask Modes
+📄 **Read:** [references/agent-plan-ask-modes.md](references/agent-plan-ask-modes.md)
+- Enabling the mode menu with `agentModeSettings.enable` (`false` resets the mode to Agent)
+- `InteractionMode` (`Ask`, `Plan`, `Agent`), `selectedMode` and `customAgents`
+- Per-mode capabilities: Ask has no tools, actions or plan; Plan has no sub-agents or `ask_user`
+- Tracking changes with `agentModeChange`; changing mode from code with `getRuntime().interaction.setMode`
+
+### Plans, Checkpoints, and Tool-Call Controls
+📄 **Read:** [references/plans-checkpoints-tool-controls.md](references/plans-checkpoints-tool-controls.md)
+- Plan approval with `planning: { approval: true }`, progress with `showPlanProgress`, and the `planChanged` event
+- Checkpoints with `showCheckpoints`, `restoreCheckpoint(id)`, the `checkpointRestore` event and `diffDecision`
+- Host plan and diff methods on the writer: `updatePlan`, `updatePlanItem`, `proposePlan`, `addCheckpoint`, `addDiff`
+- Tool controls: `allowToolArgumentEditing`, tool `permission` and `effect`, `maxToolRounds` (default `6`), and `executeTool`
+
+### Auto and Bypass Modes
+📄 **Read:** [references/auto-bypass-modes.md](references/auto-bypass-modes.md)
+- Enabling the permission button with `enablePermissionMode` (default `false`); modes `auto`, `manual`, `bypass`
+- Which effects ask: Auto asks for destructive; Manual asks for write and destructive; Bypass asks for none
+- Effect classification (explicit `effect`, then connector, then name heuristics) and connector `block` / `ask` permissions
+- Runtime control via `getRuntime().setPermissionMode` and `getPermissionMode`
+
+### Conversation History
+📄 **Read:** [references/conversation-history.md](references/conversation-history.md)
+- `showConversationHistory`, `conversationHistory`, `conversationStorage` (Memory, LocalStorage, Auto) and `persistenceAdapter`
+- Managing conversations: `createConversation`, `selectConversation`, `deleteConversation`, `deleteAllConversations`
+- Export with `exportConversation` (returns a string), branching with `forkConversation` and `getBranches`
+- Conversation events and their arguments
+
+### Multiple-Chat Split View
+📄 **Read:** [references/split-view.md](references/split-view.md)
+- Opening up to six conversations side by side from the conversation history panel
+- Drag-and-drop and "Open in split view" menu, pane limit, per-pane drafts and queues
+- `conversationChanged` with `action: selected` when the focused pane changes
+
+### Sources and Citations
+📄 **Read:** [references/sources-and-citations.md](references/sources-and-citations.md)
+- `Source` fields, supplied per response through `addPromptResponse` details or `prompts[].sources`
+- `[n]` citation chips, numbering with `index`, and `showCitations` behaviour
+- Link confirmation with `confirmExternalLinks` and `trustedLinkDomains`
+
+### Quote Selected Text
+📄 **Read:** [references/quote-selected-text.md](references/quote-selected-text.md)
+- Quote in reply from the UI (button, Alt+Q) and `setQuotedText(text | null, sourceMessageId?)`
+- 800-character limit with ellipsis, and the quote chip's remove and jump-back behaviour
+
+### Prompt History Recall
+📄 **Read:** [references/prompt-history-recall.md](references/prompt-history-recall.md)
+- Up and Down arrow recall of earlier prompts, draft restore, and typing ending recall
+- Message queue (`allowMessageQueue`, `messageQueued`, `clearQueue`) while a response runs
+- Steering (`steering`, `steerRequest`) for messages sent to a running response
+
+### Answer Feedback
+📄 **Read:** [references/answer-feedback.md](references/answer-feedback.md)
+- `enableFeedback` and the `isResponseHelpful`, `feedbackReasons`, `feedbackComment` fields on prompts
+- `responseFeedback` payload: `value` (positive, negative, null), reason ids and labels, comment
+- Restoring earlier ratings and the optional transport `sendFeedback` hook
+
+### Smart Auto-Scroll
+📄 **Read:** [references/smart-auto-scroll.md](references/smart-auto-scroll.md)
+- Follow mode: prompt anchoring, streaming follow, and release on user scroll-up
+- Scroll-to-bottom button states and `enableScrollToBottom`
+- `scrollToBottom()` method and Ctrl+Down shortcut
+
+### Math Equation Rendering
+📄 **Read:** [references/math-equations.md](references/math-equations.md)
+- LaTeX math in responses: `$...$` and `\(...\)` inline, `$$...$$` and `\[...\]` display
+- KaTeX is loaded lazily through `libraryLoaders.katex`; failures raise `renderError` with `partType: 'math'`
+
+### Mermaid Diagram Rendering
+📄 **Read:** [references/mermaid-diagrams.md](references/mermaid-diagrams.md)
+- Fenced `mermaid` blocks render as diagram cards with Diagram, Code, Copy and Open-in-canvas actions
+- Mermaid is loaded lazily through `libraryLoaders.mermaid`; one repair-and-retry on syntax errors
+- Load failures raise `renderError` with `partType: 'diagram'`
+
+### Voice Mode
+📄 **Read:** [references/voice-mode.md](references/voice-mode.md)
+- Enabling a live voice conversation with `voiceSettings.enable`
+- Voice settings (`language`, `speechRate`, `speechPitch`, `voiceName`, `silenceTimeout`, `allowBargeIn`, `adapter`) and the `VoiceAdapter` contract
+- Starting and ending with `startVoiceMode()` and `stopVoiceMode()`, tracking with `voiceModeChange`
+
+### Accessibility
+📄 **Read:** [references/accessibility.md](references/accessibility.md)
+- WAI-ARIA roles and attributes the component sets (textbox, log, status, toolbar, dialog, aria-live)
+- Keyboard interaction, including shortcuts implemented in the source but missing from the UG
+- Focus management, screen reader announcements and voice mode accessibility
+
+### File Preview
+📄 **Read:** [references/file-preview.md](references/file-preview.md)
+- File card and preview pane behaviour for generated files
+- Supported preview types (PDF, image, Markdown, HTML, text) and new-tab or download-only types
+- Create-file formats and the `createTextFile` helper with `sink.file()`
+
+### Budgets and Usage
+📄 **Read:** [references/budgets-and-usage.md](references/budgets-and-usage.md)
+- Response and conversation token/cost limits with `budgetSettings`
+- Model `pricing` (per million tokens) required for cost limits
+- `budgetExceeded` event payload and `getConversationUsage()` totals
+
+### Connectors and Skills
+📄 **Read:** [references/connectors-and-skills.md](references/connectors-and-skills.md)
+- Connectors (`connectors`, tool groups, `enabled`, `status`, per-tool `permission`) and the `@` menu
+- Skills (`skills`, `instructions`, `tools`, `sample`) and the `/` menu
+- Connector and skill mentions in `promptRequest` and `mentionSelect`, with pointers to `mcpServers` and `allowCustomConnectors`
+
+### AI Primitives
+Standalone, controlled UI building blocks for composing your own AI interfaces. Each primitive is created in code with `new XPrimitive(options, host)` and destroyed with `destroy()`. They are not `ejs-` components. Each primitive page lives in the `references/primitives/` folder.
+
+- 📄 **Read:** [references/primitives/prompt-input.md](references/primitives/prompt-input.md) - Custom composer: text, attachments, context chips, toolbar and dictation
+- 📄 **Read:** [references/primitives/tool-call.md](references/primitives/tool-call.md) - Single agent tool call with status, approval and output
+- 📄 **Read:** [references/primitives/approval-card.md](references/primitives/approval-card.md) - Approve, edit or reject an agent action
+- 📄 **Read:** [references/primitives/agent-activity.md](references/primitives/agent-activity.md) - Run status, steps and progress (Card or Compact layout)
+- 📄 **Read:** [references/primitives/agent-trace.md](references/primitives/agent-trace.md) - Span tree for inspecting a run, with live updates and error navigation
+- 📄 **Read:** [references/primitives/agent-selector.md](references/primitives/agent-selector.md) - Agent picker, with Delegate mode for handing a task to the selected agent
+- 📄 **Read:** [references/primitives/model-selector.md](references/primitives/model-selector.md) - Model, thinking level and profile picker grouped by provider
+- 📄 **Read:** [references/primitives/conversation-manager.md](references/primitives/conversation-manager.md) - Conversation sidebar with sections, search, rename, pin, archive and delete
+- 📄 **Read:** [references/primitives/citation-viewer.md](references/primitives/citation-viewer.md) - Source preview and `[n]` citation pills
+- 📄 **Read:** [references/primitives/generative-ui-renderer.md](references/primitives/generative-ui-renderer.md) - Renders untrusted element-tree or A2UI payloads with registered components
 
 ## Complete documentation for all 4 toolbar types
 - Header Toolbar (`toolbarSettings`) - Global actions and navigation
@@ -198,7 +322,7 @@ The **Syncfusion AI AssistView** is a powerful Angular component that provides a
 ### Methods (Generative UI)
 | Method | Description |
 |--------|-------------|
-| `registerToolUI({ toolName, template, handler })` | Registers a tool's rendering template and optional interaction handler. Call before referencing the tool in any response. |
+| `registerToolUI({ toolName, template, handler })` | Stores a tool's template and handler. The current source does not render stored templates, so do not rely on it for rendering. See [Generative UI](references/generative-ui.md). |
 | `executePrompt(prompt)` | Programmatically triggers a new prompt/response cycle, useful for chaining follow-up AI responses after a tool interaction. |
 
 ---
@@ -294,38 +418,32 @@ export class AppComponent {
 2. Use `PromptChangedEventArgs` for real-time input validation
 3. Handle `StopRespondingEventArgs` to cancel long-running requests
 4. Use `beforeAttachmentUpload` for file validation
-5. Use `editableContextClicked` for inline context badge interactions
+5. Use `promptRequest` `args.mentions` to read the connectors and skills mentioned in a prompt
 
-### Pattern 7: Chain of Thoughts (Reasoning Visualization)
-1. Inject the `AssistThinking` module via `AIAssistView.Inject(AssistThinking)`
-2. Push `blocks` with `blockType: 'thinking'` via `addPromptResponse`, using `isFinalUpdate: false` while streaming
-3. Update `stages[].status` (`inprogress` → `completed`/`failed`) as reasoning progresses
-4. Use `editableContext` with `{index}` placeholders for clickable inline references
-5. Deliver the final `response` text alongside the last `isFinalUpdate: true` call
-6. Optionally customize rendering with `blockTemplate` (full block) or `itemTemplate` (per-stage)
+### Pattern 7: Reasoning Summary and Tool Calls
+1. Keep `showReasoning` and `showToolCalls` `true` (both default to `true`)
+2. Pass `reasoning` and `reasoningDurationMs` in the `details` argument of `addPromptResponse`
+3. Set `reasoningEffort` (`minimal`, `low`, `medium`, `high`) for reasoning models
+4. See [Chain of Thoughts](references/chain-of-thoughts.md)
 
-### Pattern 8: Generative UI (Interactive Tools in Responses)
-1. Register each tool once via `registerToolUI({ toolName, template, handler })`, typically in `ngAfterViewInit`
-2. Reference registered tools in responses using `blocks: [{ blockType: 'tool', toolName, props }]`
-3. Combine `text` and `tool` blocks in the same `blocks` array for narrative + interactive content
-4. Configure the AI system prompt to return a structured `blocks` JSON array for dynamic tool invocation
-5. Use `executePrompt` to trigger a follow-up AI response after a user interacts with a rendered tool
-6. Parse AI-returned JSON defensively and fall back to plain text on malformed output
+### Pattern 8: Generative UI (Model-Driven Cards and Forms)
+1. Set `[generativeUi]="true"` on the AI AssistView
+2. The model calls `show_ui` with `type` (`card`, `form` or `buttons`), `title`, `fields` and `actions`
+3. A form waits for the user; read the `{ action, values }` answer, or `{ skipped: true }`
+4. For your own UI specs, use the Generative UI Renderer primitive
+5. Do not write `blockType` JSON blocks or rely on `registerToolUI` rendering: the source does not read them (see [Generative UI](references/generative-ui.md))
 
-### Pattern 9: Telemetry for AI Response Metrics
-1. Enable the telemetry button by setting `telemetrySettings = { enable: true }`
-2. Use the `metrics` array on `telemetrySettings` to choose which metrics are captured and to control the row order in the tooltip (e.g. `['duration', 'model', 'inputTokens', 'outputTokens', 'totalTokens']`)
-3. Pass the optional `TelemetryData` argument to `addPromptResponse(response, isFinalUpdate, telemetryData)` to surface `model`, `inputTokens`, `outputTokens`, `reasoningTokens`, and `cachedInputTokens`; `totalTokens` is auto-computed
-4. Use the `beforeReport(report)` event to add domain-specific entries via `report.customAttributes`, or return `null` to suppress the report
-5. Hover the telemetry button on any response to inspect the rendered tooltip — `status` and `duration` are always shown, and `customAttributes` are always included regardless of the `metrics` filter
+### Pattern 9: Response Metrics
+1. Keep `showResponseMetrics` `true` (the default) to show the duration and token usage under each response
+2. Pass `usage` (`inputTokens`, `cachedInputTokens`, `outputTokens`, `reasoningTokens`) and `timing` (`durationMs`, `ttftMs`, `streamMs`) in the `details` argument of `addPromptResponse`
+3. Set `showResponseMetrics` to `false` to hide the metrics
+4. See [Telemetry](references/telemetry.md)
 
-### Pattern 10: Mention Picker in the Prompt Editor
-1. Define local arrays (or `DataManager` instances) for each mention group (e.g. agents, commands, knowledge items)
-2. Build a `mentions` array on the component, with one entry per trigger: `{ mentionChar: '@', dataSource, fields: { text, value } }` and optional `filterType`, `query`, `highlight`, `popupWidth/Height`, and templates
-3. Pass the array to the component via `[mentions]="mentions"` and set a helpful `promptPlaceholder` that hints at the available triggers
-4. Use `showMentionChar: false` for slash-style commands so the `/` is not retained in the inserted mention
-5. Customize appearance with `itemTemplate` (popup rows), `displayTemplate` (selected chip), and `noRecordsTemplate` (empty state)
-6. React to selections via the `mentionSelect` event or per-mention `mentionSelect` callback to capture the chosen item and act on it
+### Pattern 10: Connectors and Skills in the Prompt
+1. Configure `connectors`, `skills` and `mcpServers` on the AI AssistView
+2. Read the mentioned ids in `args.mentions` of the `promptRequest` event
+3. Use `mentionSelect` with `cancel` to block a selection your app does not allow
+4. See [Connectors and Skills](references/connectors-and-skills.md)
 
 ---
 
@@ -339,8 +457,6 @@ export class AppComponent {
 | `prompts` | object[] | `[]` | Initialize conversation history |
 | `showClearButton` | boolean | `false` | Show button to clear input |
 | `enableScrollToBottom` | boolean | `true` | Show scroll-to-bottom indicator |
-| `blockTemplate` | string \| object | `''` | Customize rendering of thinking blocks |
-| `itemTemplate` | string \| object | `''` | Customize rendering of individual thinking stage items |
 | `responseAnimationTemplate` | string \| object | `''` | Customize the loading indicator/animation shown in place of a response while it is being generated |
 
 ### Layout & Appearance
@@ -359,8 +475,9 @@ export class AppComponent {
 | `speechToTextSettings` | SpeechToTextSettingsModel | `null` | Configure built-in speech recognition |
 | `textToSpeechSettings` | `TextToSpeechSettingsModel` | `null` | Configure built-in Text-to-speech support|
 | `activeView` | number | `0` | Programmatically switch between views |
-| `telemetrySettings` | `TelemetrySettingsModel` | `null` | Track per-response AI metrics (`enable`, `metrics`, `beforeReport`) and surface a telemetry button in the response toolbar |
-| `mentions` | `MentionSettings[]` | `null` | Configure trigger-character mention pickers in the prompt editor (data source, fields, query, filter type, templates) |
+| `showResponseMetrics` | boolean | `true` | Show the duration and token usage under each response |
+| `connectors` | Connector[] | `[]` | Connectors that the `@` mention lists and the model can use |
+| `skills` | Skill[] | `[]` | Skills that the `/` mention lists |
 
 ### Globalization
 | Property | Type | Default | When to Use |
@@ -368,6 +485,7 @@ export class AppComponent {
 | `locale` | string | `'en-US'` | Set language/culture (en-US, es-ES, fr-FR, de-DE, ja-JP, ar-SA, etc.) |
 | `enableRtl` | boolean | `false` | Enable right-to-left text direction (Arabic, Hebrew, Persian, Urdu) |
 | `enablePersistence` | boolean | `false` | Save component state between page reloads |
+| `conversationStorage` | string | `Auto` | Where conversations are saved: `Memory`, `LocalStorage` or `Auto` |
 
 ### Toolbar Configuration
 | Property | Type | Default | When to Use |
@@ -389,13 +507,10 @@ export class AppComponent {
 6. **Internal Knowledge Bot:** Create enterprise assistants for company documentation and FAQs
 7. **Multi-language Support:** Implement translation and localization features
 8. **Accessibility Assistant:** Provide reading aid or instruction assistance
-9. **Reasoning Visualization:** Build interfaces that surface AI reasoning via collapsible Chain of Thoughts blocks
-10. **Generative UI Applications:** Render interactive tools and charts (cards, gauges, custom widgets) inline within AI responses
-11. **Per-Response Telemetry:** Surface duration, model, and token usage on every AI response with `telemetrySettings` and the `TelemetryData` argument to `addPromptResponse`
-12. **Usage-Aware Analytics:** Augment telemetry reports with `customAttributes` (region, tenant, sessionId, feature) for tenant/feature-level analytics in the response toolbar tooltip
-13. **Agent Routing with Mentions:** Use `@` mentions to route a prompt to a specific agent (TechSupport, HRAssistant, KnowledgeBase) and parse `args.itemData` in the `mentionSelect` event to pre-load agent context before sending
-14. **Slash Commands with Mentions:** Use `/` mentions (with `showMentionChar: false`) to expose quick actions like `/table`, `/rewrite`, `/checklist` that transform how the AI service responds
-15. **Remote Knowledge Picker:** Bind the mention `dataSource` to a `DataManager` and apply a `Query` (with paging/filtering) so users can search and insert items from a large remote catalog
+9. **Reasoning Visualization:** Show the model's reasoning above each answer with `showReasoning`, `reasoning` and `reasoningDurationMs`
+10. **Generative UI Applications:** Let the model show cards, forms and buttons inline within AI responses with `generativeUi`
+11. **Per-Response Metrics:** Show duration and token usage on every AI response with `showResponseMetrics` and the `usage` and `timing` details of `addPromptResponse`
+12. **Connector and Skill Mentions:** Use `@` and `/` mentions to route a prompt to a connector or skill, and read `args.mentions` in `promptRequest` to add their context before sending
 16. **Branded Loading States:** Use `responseAnimationTemplate` to show a custom loader, branded spinner, or progress indicator while the AI response is being generated — the template is removed automatically once `addPromptResponse()` is called
 17. **Aligned Toolbar Layouts:** Use the `align` property on each `ToolbarItemModel` to position primary actions (`Left`), centered quick actions (`Center`), and secondary actions like Settings/Export (`Right`) — works across all four toolbar types
 18. **Confirm or Cancel Attachment Removal:** Use the `attachmentRemoving` event (with `RemovingEventArgs`) to intercept a file removal before it happens — set `args.cancel = true` to keep the file attached, or perform cleanup (revoke object URLs, free preview state) before the file is detached

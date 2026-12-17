@@ -8,6 +8,8 @@
 - [Taskbar Template](#taskbar-template)
 - [Parent Taskbar and Milestone](#parent-taskbar-and-milestone)
 - [Tooltips](#tooltips)
+- [Segmented Tooltip](#segmented-tooltip)
+- [Rollups](#rollups)
 - [Data Markers (Task Indicators)](#data-markers-task-indicators)
 - [Gripper Icon Customization](#gripper-icon-customization)
 - [Taskbar Drag and Drop](#taskbar-drag-and-drop)
@@ -203,6 +205,81 @@ public tooltipSettings: object = {
 ```
 
 Set `showTooltip: false` to disable tooltips globally.
+
+---
+
+## Segmented Tooltip
+
+A split task has several segments. The segmented tooltip shows details for the segment under the pointer, not only the whole task.
+
+Enable it with two flags:
+
+| Property | Default | Description |
+|---|---|---|
+| `tooltipSettings.showTooltip` | `false` | Turns on the taskbar tooltip. |
+| `tooltipSettings.showSegmentTooltip` | `false` | Shows a tooltip for each segment of a split task. |
+
+```ts
+import { Component } from '@angular/core';
+import { GanttModule, EditService } from '@syncfusion/ej2-angular-gantt';
+
+@Component({
+  imports: [GanttModule],
+  standalone: true,
+  providers: [EditService],
+  selector: 'app-root',
+  template: `<ejs-gantt height="450px" [dataSource]="data" [taskFields]="taskFields" [tooltipSettings]="tooltipSettings"></ejs-gantt>`
+})
+export class AppComponent {
+  public data: object[] = [];
+  public taskFields: object = { id: 'TaskID', name: 'TaskName', startDate: 'StartDate', duration: 'Duration' };
+  public tooltipSettings: object = { showTooltip: true, showSegmentTooltip: true };
+}
+```
+
+- Hovering a segment shows details for that segment.
+- Hovering the gap between two segments shows details for the whole task.
+- The tooltip only applies to split tasks. Map the segment data first, as shown in [Splitting and Merging Tasks](splitting-and-merging.md).
+
+---
+
+## Rollups
+
+A rollup shows selected child tasks as thin bars on the parent taskbar. You see the child schedules without expanding the parent row.
+
+Map a boolean field with `taskFields.isRollup` and set `showRollups` to `true`.
+
+```ts
+public taskSettings: object = {
+  id: 'TaskID', name: 'TaskName', startDate: 'StartDate', endDate: 'EndDate',
+  duration: 'Duration', progress: 'Progress', parentID: 'ParentID', isRollup: 'IsRollup'
+};
+public showRollups: boolean = true;
+public editSettings: object = { allowEditing: true, allowTaskbarEditing: true };
+```
+
+```html
+<ejs-gantt height="450px" [dataSource]="data" [taskFields]="taskSettings"
+  [showRollups]="showRollups" [editSettings]="editSettings"></ejs-gantt>
+```
+
+Data example:
+
+```ts
+export let GanttData: object[] = [
+  { TaskID: 1, TaskName: 'Design', StartDate: new Date('04/01/2024'), EndDate: new Date('04/18/2024') },
+  { TaskID: 2, TaskName: 'Create wireframes', ParentID: 1, StartDate: new Date('04/02/2024'), Duration: 4, Progress: 50, IsRollup: true },
+  { TaskID: 3, TaskName: 'Review requirements', ParentID: 1, StartDate: new Date('04/08/2024'), Duration: 3, Progress: 25, IsRollup: false },
+  { TaskID: 4, TaskName: 'Prepare design assets', ParentID: 1, StartDate: new Date('04/11/2024'), Duration: 5, Progress: 10, IsRollup: true }
+];
+```
+
+Behavior:
+
+- Children with `IsRollup: true` appear as rollups on the parent. Children with `IsRollup: false` appear only in their own rows.
+- Rollups stay visible whether the parent is expanded or collapsed.
+- Editing a rollup child, including taskbar drag, updates its rollup.
+- When a parent renders as a multi-taskbar parent and the parent is collapsed, rollups are hidden. Expand the parent to see them.
 
 ---
 

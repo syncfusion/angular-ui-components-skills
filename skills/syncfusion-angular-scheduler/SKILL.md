@@ -1,6 +1,6 @@
 ---
 name: syncfusion-angular-scheduler
-description: Implement and configure Syncfusion Angular Scheduler (Schedule) component for calendar and event management. Use this when building schedulers, calendar systems, event management applications, appointment booking interfaces, or resource scheduling solutions. This skill covers timeline views, day/week/month views, recurring events, time slot management, and working hours configuration.
+description: Implement and configure Syncfusion Angular Scheduler (Schedule) component for calendar and event management. Use this when building schedulers, calendar systems, event management applications, appointment booking interfaces, or resource scheduling solutions. This skill covers timeline views, day/week/month views, recurring events, time slot management, and working hours configuration. Also trigger for event spacing, event placement (Exact or Slot), fixed resource rows, summary rows, summary columns, group summary, and timeline zoom.
 metadata:
   author: "Syncfusion Inc"
   version: "34.1.29"
@@ -249,6 +249,77 @@ Read this reference when you need to:
 - Combine buffers with `allowOverlap="false"` so the reserved range cannot be intruded
 - Restrict drag-and-drop so an event can only be moved into a resource that matches its required specialty
 - Re-anchor buffers on the event edges during drag and resize previews
+
+### Event Spacing
+📄 **Read:** [references/event-spacing.md](references/event-spacing.md)
+
+Read this reference when you need to:
+- Set the gap between events, and the space before and after a track, with `eventSpacing`
+- Override the spacing for one view with `views[i].eventSpacing`
+- Understand how the stacking axis differs between Day, Week and timeline views
+- Know which views ignore event spacing (Agenda, Year, MonthAgenda)
+
+### Event Placement
+📄 **Read:** [references/event-placement.md](references/event-placement.md)
+
+Read this reference when you need to:
+- Choose `Exact` or `Slot` event placement with `eventSettings.placement`
+- Override placement for one view with `views[i].eventPlacement`
+- Understand the default placement for timeline views
+- Tell `placement` apart from `spannedEventPlacement`
+
+### Fixed Rows
+📄 **Read:** [references/fixed-rows.md](references/fixed-rows.md)
+
+Read this reference when you need to:
+- Keep resource rows pinned at the top of a timeline view with `group.fixedRows`
+- Mark rows as fixed from data with `resources[i].fixedField`
+- Inject `FixedRowsService` only when fixed rows are enabled
+- Let users pin and unpin rows from the resource header template
+- Read the fixed rows at runtime with `getFixedResources()`
+
+### Summary Rows, Columns and Group Summary
+📄 **Read:** [references/summary-rows-columns.md](references/summary-rows-columns.md)
+
+Read this reference when you need to:
+- Show totals under the timeline with `summaryRow`, or at the edge with `summaryColumn`
+- Total child resources under parent rows with `groupSummary`, including multi-level totals
+- Choose cell units (`SummaryRowCellUnit`, `SummaryColumnCellUnit`)
+- Inject `SummaryService` for the summary features
+- Handle `renderSummaryCell` and `summaryCellClick`
+
+### Timeline Zoom
+📄 **Read:** [references/timeline-zoom.md](references/timeline-zoom.md)
+
+Read this reference when you need to:
+- Let users zoom a timeline with `Ctrl + Mouse Wheel` or a pinch gesture
+- Define zoom presets with `zoomLevels` and select one with `zoomLevel`
+- Track zoom changes through `actionBegin` and `actionComplete` (`requestType` `zoomChange`)
+
+### Synchronized Scroll (Partner Scheduler)
+📄 **Read:** [references/partner-scheduler.md](references/partner-scheduler.md)
+
+Read this reference when you need to:
+- Keep two Schedulers scrolled together with `scrollChange` and `setScrollPosition`
+- Read a region's offset with `getScrollPosition`
+- Scroll to a date, resource or event with `scrollToTarget`
+- Inject `ScrollTracker` so that scroll events fire
+
+### Undo and Redo
+📄 **Read:** [references/undo-redo.md](references/undo-redo.md)
+
+Read this reference when you need to:
+- Enable undo and redo with `undoRedoSettings` and inject `UndoRedo`
+- Call `undo`, `redo`, `undoAll`, `redoAll` and `clearUndoRedoHistory`
+- Read the history with `getUndoRedoHistory()`
+- Handle the `undoAction` and `redoAction` request types
+
+### Drag Limitation
+📄 **Read:** [references/drag-limitation.md](references/drag-limitation.md)
+
+Read this reference when you need to:
+- Limit a drag to time changes or to resource changes with `eventDragRestriction`
+- Understand how it differs from `allowDragAndDrop`
 
 ### WebMCP Integration
 📄 **Read:** [references/webmcp-integration.md](references/webmcp-integration.md)

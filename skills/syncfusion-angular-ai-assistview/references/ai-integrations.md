@@ -309,64 +309,158 @@ export class AppComponent {
 
 ## Model Context Protocol (MCP) Integration
 
-Integrate with Model Context Protocol for structured interactions:
+AI AssistView supports Model Context Protocol (MCP) in two ways:
+
+1. **Remote MCP servers in the component** (source-backed). The [mcpServers](https://ej2.syncfusion.com/angular/documentation/api/ai-assistview#mcpservers) property lists remote MCP servers the model can call. It is used by the OpenAI Responses provider (`OpenAIProvider`), which the component sends requests through. Users can also add servers when [allowCustomConnectors](https://ej2.syncfusion.com/angular/documentation/api/ai-assistview#allowcustomconnectors) is `true`.
+2. **A custom backend** (UG sample). The UG sample uses an application-owned Express server that calls OpenAI, exposes an MCP-style `fs.read` tool, and reads the files the prompt names. The server code is application code; none of its endpoints are component APIs.
+
+Use option 1 when the MCP servers are remote URLs and the provider is the OpenAI Responses API. Use option 2 when your own server must read files or orchestrate the model.
+
+### Overview
+
+Remote MCP servers are represented as connectors. Their tools appear in the `@` menu and in the Skills & connectors view, where users enable them and set tool permissions. Tools of an MCP server ask for approval until the user allows them.
+
+### Prerequisites (remote MCP)
+
+- `@syncfusion/ej2-angular-interactive-chat` installed and AI AssistView rendered (see [Getting Started](getting-started.md)).
+- An OpenAI Responses endpoint that your application serves (for example `/ai/openai/responses`). The `OpenAIProvider` `url` points at it. Keep the OpenAI API key on the server.
+- The URL of each MCP server to use.
+
+### Properties
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `mcpServers` | `McpServer[]` | `[]` | Remote MCP servers the model can use. Replaces the deprecated provider option `mcpServers` when set. |
+| `allowCustomConnectors` | `boolean` | `false` | Lets users add their own remote MCP servers in the Skills & connectors view. The provider must support MCP. |
+| `connectors` | `Connector[]` | `[]` | Connectors (tool groups) the assistant can use. When empty, the provider's connectors are used. |
+| `provider` | `Transport` | `null` | Transport the requests go through, for example `new OpenAIProvider({ url })`. |
+| `providers` | `ProviderEntry[]` | `[]` | Several providers. When not empty, `provider` and `serverUrl` are ignored. |
+
+`McpServer` fields:
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `id` | `string` | Yes | Connector id (letters, digits, `_`, `-`). Also the MCP server label. |
+| `name` | `string` | Yes | Display name. |
+| `url` | `string` | Yes | Server URL, for example `https://mcp.deepwiki.com/mcp`. |
+| `description` | `string` | No | Shown in the Skills & connectors view. Defaults to the URL. |
+| `authorization` | `string` | No | OAuth access token or API key, sent as a bearer token. |
+| `headers` | `{ [key: string]: string }` | No | Extra headers sent to the MCP server. |
+| `glyph` | `string` | No | Two-letter badge. Defaults to the first letters of `name`. |
+| `color` | `string` | No | Badge colour. |
+
+### Events
+
+| Event | Arguments | When it fires |
+|---|---|---|
+| `customConnectorAdd` | `connectorName`, `url`, `headers`, `status`, `cancel` | The user adds a remote MCP server and the provider has no `connect` method. The connector is listed unless `cancel` is set. |
+| `assistEvent` | `eventName`, `payload` | Generic event. Used for `renderError` (see [Math Equations](math-equations.md)). |
+
+`CustomConnectorAddEventArgs` fields:
+
+| Field | Type | Description |
+|---|---|---|
+| `connectorName` | `string` | Name the user entered. |
+| `url` | `string` | Server URL the user entered. Your host uses it to reach the server. |
+| `headers` | `{ [name: string]: string }` | Request headers. Includes `Authorization: Bearer <token>` when a token was entered. |
+| `status` | `'connected' \| 'needs_auth' \| 'error'` | Status the connector is listed with. Default `connected`. |
+| `cancel` | `boolean` | Set to `true` to keep the connector out of the list. Default `false`. |
+
+### Angular Example: Remote MCP Servers
+
+The example passes one remote MCP server to the OpenAI Responses provider and lets users add more.
 
 ```typescript
+import { Component } from '@angular/core';
+import { AIAssistViewModule, OpenAIProvider, McpServer, CustomConnectorAddEventArgs } from '@syncfusion/ej2-angular-interactive-chat';
+
 @Component({
-  imports: [AIAssistViewModule],
-  standalone: true,
-  selector: 'app-root',
-  template: `
-    <div ejs-aiassistview 
-      #aiAssistViewComponent
-      id='aiAssistView'
-      (promptRequest)="onPromptRequest($event)">
-    </div>
-  `
+    imports: [AIAssistViewModule],
+    standalone: true,
+    selector: 'app-root',
+    template: `
+        <ejs-aiassistview
+            id="aiAssistView"
+            [provider]="provider"
+            [mcpServers]="mcpServers"
+            [allowCustomConnectors]="true"
+            (customConnectorAdd)="onCustomConnectorAdd($event)">
+        </ejs-aiassistview>
+    `
 })
 export class AppComponent {
-  @ViewChild('aiAssistViewComponent')
-  public aiAssistViewComponent!: AIAssistViewComponent;
+    // Requests go to your server, which holds the OpenAI API key.
+    public provider = new OpenAIProvider({ url: '/ai/openai/responses' });
 
-  private mcpClient: any; // MCP client instance
-
-  async ngOnInit() {
-    // Initialize MCP client
-    this.initializeMCP();
-  }
-
-  private initializeMCP() {
-    // Initialize your MCP client
-    // Example: this.mcpClient = new MCPClient('server-config');
-  }
-
-  async onPromptRequest(args: any) {
-    const userPrompt = args.prompt;
-    
-    try {
-      const response = await this.callMCP(userPrompt);
-      this.aiAssistViewComponent.addPromptResponse(response);
-    } catch (error) {
-      this.aiAssistViewComponent.addPromptResponse('Error: MCP interaction failed.');
-    }
-  }
-
-  private async callMCP(prompt: string): Promise<string> {
-    // Call MCP endpoint
-    const result = await this.mcpClient.request({
-      method: 'call_tool',
-      params: {
-        tool: 'chat',
-        input: {
-          message: prompt
+    public mcpServers: McpServer[] = [
+        {
+            id: 'deepwiki',
+            name: 'DeepWiki',
+            url: 'https://mcp.deepwiki.com/mcp',
+            description: 'Answers questions about GitHub repositories.'
         }
-      }
-    });
+    ];
 
-    return result.output || 'No response received.';
-  }
+    public onCustomConnectorAdd = (args: CustomConnectorAddEventArgs): void => {
+        if (!args.url?.startsWith('https://')) {
+            args.cancel = true; // keep non-HTTPS servers out of the list
+        }
+    };
 }
 ```
+
+### Default Behaviour (remote MCP)
+
+- Each server is listed as a connector with status `connected` and transport "Remote MCP".
+- Its tools are discovered when the model first uses the server.
+- Tool calls ask for approval until the user allows them; the approval card is reused for each call.
+- A connector is shown only when the selected model's provider supports MCP servers.
+
+### Edge Cases (remote MCP)
+
+- **Empty `mcpServers`**: no MCP connectors are listed. Other connectors still appear.
+- **Provider without MCP support**: MCP connectors are hidden for models that do not support them.
+- **Provider with `connect`**: sign-in is handled by the provider and `customConnectorAdd` does not fire.
+- **Token entered by the user**: it is kept in memory for the session and is not saved with the preferences.
+- **Deprecated provider option**: `OpenAIProvider({ mcpServers })` still works, but the `mcpServers` property overrides it when set.
+
+### Restrictions (remote MCP)
+
+- The model calls MCP servers through the OpenAI Responses API. Other providers do not list MCP servers.
+- `authorization` values are sent to the browser when set in component options. Do not put long-lived secrets in client code; have the server add them.
+- `allowCustomConnectors` only works with a provider that supports MCP.
+
+### Best Practices (remote MCP)
+
+- Hold API keys and MCP tokens on your server. Use a proxy URL in `OpenAIProvider`.
+- Use `customConnectorAdd` to validate URLs (for example, require HTTPS) and to cancel unwanted servers.
+- Keep tool permissions at `ask` until users trust a server.
+- Give each server a short, stable `id`. The id is the connector id and the label in approval cards.
+
+### Custom Backend Sample (UG)
+
+The UG sample is an application-owned backend and an Angular page that calls it. It is not a component feature. Its pieces are:
+
+- **Server** (`mcp-server.mjs`, Node.js ESM, `express`, `cors`, `@modelcontextprotocol/sdk`): `GET /events` (SSE stream), `POST /messages`, `POST /assist/chat` (REST endpoint the app calls) and `POST /assist/clear` (resets a session). It registers `text.generate` (OpenAI Chat Completions) and `fs.read` (reads a UTF-8 file under `FS_BASE_DIR` only). It keeps session history in memory by `sessionId`.
+- **Connectors and skills**: the mentioned connector, skill and file ids arrive in the `mentions` field of `promptRequest`. The server reads the files it names and adds them to the conversation. See [Connectors and Skills](connectors-and-skills.md).
+- **Client**: the `promptRequest` handler posts the prompt and `sessionId` to `http://localhost:3000/assist/chat`, then streams the Markdown reply with `marked` through `addPromptResponse`. The session id is kept in `localStorage`.
+
+Setup and run:
+
+```bash
+npm install express cors @modelcontextprotocol/sdk   # in the server folder
+node mcp-server.mjs                                  # start the server (set OPENAI_API_KEY and FS_BASE_DIR)
+ng serve                                             # start the Angular app
+```
+
+Set `OPENAI_API_KEY` in the server environment only. The sample code embeds a key placeholder; do not ship client code that calls OpenAI with a key.
+
+Troubleshooting for the custom backend:
+
+- `401/403 from OpenAI`: check `OPENAI_API_KEY` and the model name.
+- `File path errors`: check that `FS_BASE_DIR` is set and that paths are relative to it.
+- `CORS issues`: allow `http://localhost:4200` in the server.
+- `SSE stream`: run `curl -N http://localhost:3000/events` to check the stream.
 
 ---
 

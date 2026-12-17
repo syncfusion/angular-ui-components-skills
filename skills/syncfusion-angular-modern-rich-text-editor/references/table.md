@@ -25,6 +25,9 @@
 - [Properties](#properties)
   - [tableSettings](#tablesettings)
   - [Quick Toolbar Items](#quick-toolbar-items)
+  - [Table Commands from Code](#table-commands-from-code)
+  - [Column Resize Notes](#column-resize-notes)
+  - [Pitfalls](#pitfalls)
   - [Keyboard Shortcuts](#keyboard-shortcuts)
 - [API Reference](#api-reference)
   - [TableQuickToolbarItem](#tablequicktoolbaritem)
@@ -154,16 +157,17 @@ Use the [`tableSettings`](https://ej2.syncfusion.com/angular/documentation/api/r
 **Angular Configuration Example:**
 
 ```ts
-public toolbarSettings: object = {
+public toolbarSettings: ToolbarSettingsModel = {
     items: ['Table']
 };
-public tableSettings: object = {
+public tableSettings: RichTextEditorUIModel['tableSettings'] = {
     resize: true
 };
 ```
 
 ```html
 <ejs-richtexteditor-ui
+    [extensions]="extensions"
     [toolbarSettings]="toolbarSettings"
     [tableSettings]="tableSettings">
 </ejs-richtexteditor-ui>
@@ -175,20 +179,48 @@ The Quick Toolbar appears when a table is selected, providing quick access to co
 
 **Available Table Items:**
 - `Header` — Toggle header row button
-- `Row` — Dropdown menu (Insert Row Before, Insert Row After, Delete Row)
-- `Column` — Dropdown menu (Insert Column Before, Insert Column After, Delete Column)
+- `ColumnHeader` — Toggle header column button
+- `Row` — Dropdown menu (Insert Row Before, Insert Row After, Delete Row, Header Row switch)
+- `Column` — Dropdown menu (Insert Column Before, Insert Column After, Delete Column, Header Column switch)
 - `CellBackgroundColor` — Color picker for cell background
 - `Align` — Dropdown for horizontal alignment (Left, Center, Right, Justify)
 - `VerticalAlign` — Dropdown for vertical alignment (Top, Middle, Bottom)
+- `Styles` — Dropdown that toggles **Dashed Borders** and **Alternate Rows**
+- `MergeCells` — Split button: Merge Cells, Merge Right/Left/Above/Below, Horizontal/Vertical Split
+- `CellProperties` — Opens the Cell Properties dialog
+- `TableProperties` — Opens the Table Properties dialog
 - `Remove` — Delete table button
 
 **Default Configuration:**
 
 ```ts
-public quickToolbarSettings: object = {
-    table: ['Header', 'Remove', '|', 'Row', 'Column', '|', 'CellBackgroundColor', 'Align', 'VerticalAlign']
+// QuickToolbarSettingsModel is not exported; index the component model instead.
+public quickToolbarSettings: RichTextEditorUIModel['quickToolbarSettings'] = {
+    table: ['Row', 'Column', '|', 'CellBackgroundColor', 'Align', 'VerticalAlign', 'Styles', '|', 'Remove']
 };
 ```
+
+`Header`, `ColumnHeader`, `MergeCells`, `CellProperties` and `TableProperties` are not in the default list; add them to `quickToolbarSettings.table`.
+
+```ts
+public quickToolbarSettings: RichTextEditorUIModel['quickToolbarSettings'] = {
+    table: ['Row', 'Column', '|', 'MergeCells', 'CellBackgroundColor', 'Align', 'VerticalAlign', '|',
+        'CellProperties', 'TableProperties', 'Styles', '|', 'Remove']
+};
+```
+
+See [toolbar.md](toolbar.md) for custom quick-toolbar items.
+
+### Required Extension and Items
+
+| What | Value |
+| --- | --- |
+| Extension | `tableExtension` (in `standardExtension`, **not** in `basicExtension`) |
+| Toolbar item | `'Table'` (not in the default toolbar; add it) |
+| Slash command item | `'Table'` (in the default slash items; needs `slashCommandExtension`) |
+| Shortcut action | `table` (default `ctrl+shift+e`, Cmd+Shift+E on macOS); override with the top-level input `[keyBindings]="{ table: 'ctrl+alt+t' }"` |
+
+Presets never change the toolbar, so add `'Table'` to `toolbarSettings.items` even with `standardExtension`. With `basicExtension` use `[extensions]="[basicExtension, tableExtension]"`.
 
 ### Keyboard Shortcuts
 
@@ -201,25 +233,83 @@ Quick keyboard access for common table operations:
 | **Enter** | Insert table with selected dimensions (when popup is open) |
 | **Escape** | Close table popup or dialog |
 
+### Table Commands from Code
+
+`this.rteObj.commands().table()` returns a `TableCommandBuilder`. Call one configuring method, then `apply()` (returns `Promise<CommandExecutedEventArgs>`). The cursor must be inside a table for all but `insertTable`.
+
+| Builder method | Arguments | Command name raised |
+| --- | --- | --- |
+| `insertTable(payload)` | `{ rows: number; columns: number; withHeaderRow?: boolean }` | `insertTable` |
+| `insertRowBefore()` / `insertRowAfter()` | - | `insertRowBefore` / `insertRowAfter` |
+| `deleteRow()` | - | `deleteRow` |
+| `insertColumnLeft()` / `insertColumnRight()` | - | `insertColumnBefore` / `insertColumnAfter` |
+| `deleteColumn()` | - | `deleteColumn` |
+| `toggleHeaderRow()` / `toggleHeaderColumn()` | - | `toggleHeaderRow` / `toggleHeaderColumn` |
+| `cellBackground(color)` | `string` | `tableCellBackground` |
+| `horizontalAlign(value)` | `'left' \| 'center' \| 'right' \| 'justify'` | `setTableCellHorizontalAlign` |
+| `verticalAlign(value)` | `'top' \| 'middle' \| 'bottom'` | `setTableCellVerticalAlign` |
+| `remove()` | - | `deleteTable` |
+
+```ts
+this.rteObj.commands().table().insertTable({ rows: 3, columns: 4, withHeaderRow: true }).apply();
+this.rteObj.commands().table().insertRowAfter().apply();
+this.rteObj.commands().table().cellBackground('#E0F2FE').apply();
+this.rteObj.commands().table().horizontalAlign('center').apply();
+this.rteObj.commands().table().remove().apply();
+```
+
+Merge, split, table styles, table properties and cell properties have no builder method. They are UI-only and run as the `mergeCells` (`{ direction?: 'top' | 'right' | 'bottom' | 'left' }`), `splitCell` (`{ direction?: 'horizontal' | 'vertical' }`), `toggleTableStyle` (`{ style: 'dashedBorders' | 'alternateRows' }`), `setTableProperties` and `tableCellProperties` commands, which you can observe or cancel in `beforeCommandExecute`.
+
+```ts
+public onBeforeCommand(args: BeforeCommandExecuteEventArgs): void {
+    if (args.command === 'insertTable') {
+        args.value = { ...args.value, rows: Math.min(args.value.rows, 20), columns: Math.min(args.value.columns, 8) };
+    }
+    if (args.command === 'deleteTable' && args.isInteracted) {
+        args.cancel = true;
+    }
+}
+```
+
+```html
+<ejs-richtexteditor-ui [extensions]="extensions" (beforeCommandExecute)="onBeforeCommand($event)"></ejs-richtexteditor-ui>
+```
+
+`args.source` is `'dialog'` for the grid popup and dialogs, `'quickToolbar'` for the header switches and `'api'` for `commands()` calls.
+
+### Column Resize Notes
+
+- `tableSettings.resize` is the only table setting; there is no default width, style or max size setting.
+- It is read when the table extension is bound, so set it before the editor is created.
+- Table column resizing does not raise `resizeStart`, `resizing` or `resizeStop`; those fire for images, videos and the editor resize grip only.
+- To insert a table with content, use `this.rteObj.commands().insertContent().content('<table>...</table>').apply()`; there is no API to fill cells.
+
+### Pitfalls
+
+- No Table button: add `'Table'` to `toolbarSettings.items` and load `tableExtension`.
+- Quick toolbar shows nothing: check `quickToolbarSettings.enable` is not `false` and `quickToolbarSettings.table` has items.
+- Wrong builder names: use `insertColumnLeft()` / `insertColumnRight()`; there is no `insertColumnBefore()`, `mergeCells()`, `splitCell()` or `tableProperties()` builder method.
+- Old API names do not exist: `SlashCommandService` / `providers`, `'CreateTable'`, `tableSettings.width`, `executeCommand('insertTable')`.
+
 The following example demonstrates how to enable table support and perform common table operations such as inserting rows, columns, formatting cells, and managing table content in the Modern Rich Text Editor.
 
 ```ts
 import { Component } from '@angular/core';
-import { RichTextEditorUIModule, SlashCommandService } from '@syncfusion/ej2-angular-richtexteditor-ui';
+import { RichTextEditorUIModule, basicExtension, tableExtension, ToolbarSettingsModel, RichTextEditorUIModel, BeforeCommandExecuteEventArgs } from '@syncfusion/ej2-angular-richtexteditor-ui';
 
 @Component({
     imports: [RichTextEditorUIModule],
     standalone: true,
     selector: 'app-root',
-    providers: [SlashCommandService],
     templateUrl: './app.component.html'
 })
 export class App {
+    public extensions = [basicExtension, tableExtension];
     public placeholder: string = 'Type something ...';
-    public toolbarSettings: object = {
+    public toolbarSettings: ToolbarSettingsModel = {
         items: ['Table']
     };
-    public tableSettings: object = {
+    public tableSettings: RichTextEditorUIModel['tableSettings'] = {
         resize: false
     };
 }
@@ -227,6 +317,7 @@ export class App {
 
 ```html
 <ejs-richtexteditor-ui
+    [extensions]="extensions"
     [placeholder]="placeholder"
     [toolbarSettings]="toolbarSettings"
     [tableSettings]="tableSettings">

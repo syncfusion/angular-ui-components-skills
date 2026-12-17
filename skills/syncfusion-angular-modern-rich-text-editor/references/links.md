@@ -8,10 +8,16 @@
   - [Configure Available Protocols (`autoPrependProtocol`, `defaultProtocol`)](#configure-available-protocols-autoprependprotocol-defaultprotocol)
   - [Default Protocol (`defaultProtocol`)](#default-protocol-defaultprotocol)
   - [Configure Allowed Protocols (`allowedProtocols`)](#configure-allowed-protocols-allowedprotocols)
+- [Insert a Link (Dialog)](#insert-a-link-dialog)
 - [Link Quick Toolbar](#link-quick-toolbar)
   - [Available items](#available-items)
   - [Default configuration](#default-configuration)
+- [Security: allowedProtocols](#security-allowedprotocols)
+- [Programmatic Links](#programmatic-links)
 - [Keyboard shortcut](#keyboard-shortcut)
+- [Events](#events)
+- [Common Use Cases](#common-use-cases)
+- [Pitfalls and Troubleshooting](#pitfalls-and-troubleshooting)
 - [API Reference](#api-reference)
   - [LinkCommandBuilder](#linkcommandbuilder)
   - [LinkQuickToolbarItem](#linkquicktoolbaritem)
@@ -21,6 +27,8 @@
 ---
 
 ## Overview
+
+Links need `linkExtension` (included in `basicExtension` and `standardExtension`). With no `[extensions]` input the default `basicExtension` is loaded, so links work out of the box. Add `'Link'` to `toolbarSettings.items` if you override the toolbar (it is in the default toolbar). The slash item `'Link'` needs `slashCommandExtension`.
 
 The **Link Settings** govern how hyperlinks are created, normalized, and validated inside the editable area — covering automatic link creation when a URL is pasted over selected text, the default target applied to newly created links, protocol normalization for URLs that lack one, and the allow-list of accepted URL protocols.
 
@@ -38,7 +46,7 @@ The **Link Settings** govern how hyperlinks are created, normalized, and validat
 
 ```ts
 import { Component } from '@angular/core';
-import { RichTextEditorUIModule } from '@syncfusion/ej2-angular-richtexteditor-ui';
+import { RichTextEditorUIModule, LinkSettingsModel } from '@syncfusion/ej2-angular-richtexteditor-ui';
 
 @Component({
     imports: [RichTextEditorUIModule],
@@ -48,7 +56,7 @@ import { RichTextEditorUIModule } from '@syncfusion/ej2-angular-richtexteditor-u
 })
 export class App {
     public placeholder: string = 'Type something ...';
-    public linkSettings: object = {
+    public linkSettings: LinkSettingsModel = {
         linkOnPaste: true,
         defaultTarget: '_blank',
         autoPrependProtocol: true,
@@ -86,7 +94,7 @@ A paste whose payload contains whitespace, or that is plain text with a URL insi
 
 ```ts
 import { Component } from '@angular/core';
-import { RichTextEditorUIModule } from '@syncfusion/ej2-angular-richtexteditor-ui';
+import { RichTextEditorUIModule, LinkSettingsModel } from '@syncfusion/ej2-angular-richtexteditor-ui';
 
 @Component({
     imports: [RichTextEditorUIModule],
@@ -95,7 +103,7 @@ import { RichTextEditorUIModule } from '@syncfusion/ej2-angular-richtexteditor-u
     templateUrl: './app.component.html'
 })
 export class App {
-    public linkSettings: object = {
+    public linkSettings: LinkSettingsModel = {
         linkOnPaste: true,
         defaultTarget: '_blank',
         autoPrependProtocol: true,
@@ -126,7 +134,7 @@ export class App {
 The Insert-Link dialog exposes an **"Open link in new window"** checkbox. When checked, the new link gets `target="_blank"`. When unchecked, the link gets `linkSettings.defaultTarget`.
 
 ```ts
-public linkSettings: object = {
+public linkSettings: LinkSettingsModel = {
     defaultTarget: '_blank'
 };
 ```
@@ -151,7 +159,7 @@ public linkSettings: object = {
 The Insert-Link dialog renders a protocol dropdown next to the URL input when `autoPrependProtocol` is `true`. The dropdown is populated from `allowedProtocols`, and the initial selection is `defaultProtocol`. As the user types in the URL input, the dropdown auto-syncs to the protocol it can detect.
 
 ```ts
-public linkSettings: object = {
+public linkSettings: LinkSettingsModel = {
     autoPrependProtocol: true,
     defaultProtocol: 'https'
 };
@@ -167,7 +175,7 @@ The value must be one of the entries in `allowedProtocols` (matched case-insensi
 
 ```ts
 import { Component } from '@angular/core';
-import { RichTextEditorUIModule } from '@syncfusion/ej2-angular-richtexteditor-ui';
+import { RichTextEditorUIModule, LinkSettingsModel } from '@syncfusion/ej2-angular-richtexteditor-ui';
 
 @Component({
     imports: [RichTextEditorUIModule],
@@ -176,7 +184,7 @@ import { RichTextEditorUIModule } from '@syncfusion/ej2-angular-richtexteditor-u
     templateUrl: './app.component.html'
 })
 export class App {
-    public linkSettings: object = {
+    public linkSettings: LinkSettingsModel = {
         autoPrependProtocol: true,
         defaultProtocol: 'https',
         allowedProtocols: ['http', 'https', 'mailto', 'tel']
@@ -213,7 +221,7 @@ The default allow-list is `['http', 'https', 'mailto', 'tel']`. These protocols 
 Extend `allowedProtocols` to accept protocols that are not in the default allow-list. Each entry is matched case-insensitively against the protocol parsed from the URL.
 
 ```ts
-public linkSettings: object = {
+public linkSettings: LinkSettingsModel = {
     allowedProtocols: ['http', 'https', 'mailto', 'tel', 'sms', 'ftp'],
     defaultProtocol: 'https'
 };
@@ -225,7 +233,7 @@ To restrict the editor to one protocol, list only that protocol in `allowedProto
 
 ```ts
 import { Component } from '@angular/core';
-import { RichTextEditorUIModule } from '@syncfusion/ej2-angular-richtexteditor-ui';
+import { RichTextEditorUIModule, LinkSettingsModel } from '@syncfusion/ej2-angular-richtexteditor-ui';
 
 @Component({
     imports: [RichTextEditorUIModule],
@@ -234,7 +242,7 @@ import { RichTextEditorUIModule } from '@syncfusion/ej2-angular-richtexteditor-u
     templateUrl: './app.component.html'
 })
 export class App {
-    public linkSettings: object = {
+    public linkSettings: LinkSettingsModel = {
         allowedProtocols: ['https'],
         defaultProtocol: 'https',
         autoPrependProtocol: true
@@ -248,6 +256,17 @@ export class App {
 
 > Protocols that can execute scripts (`javascript:`, `data:`) are **not** included in the default allow-list. The editor never validates URLs whose protocol is outside `allowedProtocols` as a successful link — the URL is rejected at dialog validation and at `linkOnPaste`.
 
+## Insert a Link (Dialog)
+
+Select text and click **Link**, press <kbd>Ctrl</kbd> + <kbd>K</kbd>, or type `/` and choose **Link**. The dialog has:
+
+- **Web address**, with a protocol dropdown listing `allowedProtocols` when `autoPrependProtocol` is `true`.
+- **Display text**, defaulting to the selected text (the URL is used when empty).
+- **Title**, written to the `title` attribute.
+- **Open in new window** checkbox (checked gives `target="_blank"`; unchecked uses `linkSettings.defaultTarget`).
+
+Insert is blocked and the URL field gets the `e-error` class when the address is empty or its protocol is not in `allowedProtocols`. When the cursor is inside a link, the same button or shortcut opens the dialog pre-filled to edit it.
+
 ## Link Quick Toolbar
 
 The **Link Quick Toolbar** is the contextual popup that opens when the caret enters an `<a>` element inside the editable area. It surfaces the most relevant link commands — Open, Copy, Edit, Remove — without requiring the user to reach for the main toolbar.
@@ -259,7 +278,8 @@ type LinkQuickToolbarItem = 'Open' | 'Copy' | 'Edit' | 'Remove' | '|' | CustomTo
 ```
 
 ```ts
-public quickToolbarSettings: object = {
+// QuickToolbarSettingsModel is not exported; index the component model (import { RichTextEditorUIModel }).
+public quickToolbarSettings: RichTextEditorUIModel['quickToolbarSettings'] = {
     enable: true,
     link: ['Open', 'Copy', 'Edit', 'Remove']
 };
@@ -296,11 +316,143 @@ The default `link` array is:
 link: ['Open', 'Copy', 'Edit', 'Remove']
 ```
 
+## Security: allowedProtocols
+
+`allowedProtocols` is the main guard against `javascript:`, `data:` and `vbscript:` links typed by users.
+
+- **Enforced** in the link dialog and in link-on-paste (a disallowed pasted URL becomes plain text).
+- **Not enforced** for `commands().link()...apply()` calls from your code. Validate addresses yourself, or enforce a policy for every source in `beforeCommandExecute` (see [Common Use Cases](#common-use-cases)).
+
+Independently, the editor schema and HTML sanitizer strip `javascript:` / `vbscript:` links, `<script>` and `on*` attributes from loaded or source-edited HTML. Always sanitize again on the server.
+
+## Programmatic Links
+
+`this.rteObj.commands().link()` returns a `LinkCommandBuilder`. Every chain ends with `apply()`, which returns `Promise<CommandExecutedEventArgs>`.
+
+| Builder method | Parameter | Effect |
+| --- | --- | --- |
+| `url(value)` / `href(value)` | `string` | Sets the address. |
+| `text(value)` | `string` | Visible text of the link. |
+| `displayText(value)` | `string` | Alias of `text()`; wins over `text()` when both are set. |
+| `title(value)` | `string \| null` | `title` attribute. |
+| `target(value)` | `string \| null` | `target` attribute. |
+| `operation(op)` | `'insert' \| 'edit' \| 'remove' \| 'open' \| 'copy'` | Default `'insert'`. |
+| `apply()` | - | Runs the `link` command. |
+
+There is no `rel()` builder method. Set `rel` by changing `args.value.rel` in `beforeCommandExecute`.
+
+```ts
+import { Component, ViewChild } from '@angular/core';
+import { RichTextEditorUIModule, RichTextEditorUIComponent, CommandExecutedEventArgs } from '@syncfusion/ej2-angular-richtexteditor-ui';
+
+@Component({
+    imports: [RichTextEditorUIModule],
+    standalone: true,
+    selector: 'app-root',
+    template: `
+        <button (mousedown)="$event.preventDefault()" (click)="insertLink()">Insert link</button>
+        <button (mousedown)="$event.preventDefault()" (click)="editLink()">Edit link</button>
+        <button (mousedown)="$event.preventDefault()" (click)="removeLink()">Remove link</button>
+        <ejs-richtexteditor-ui #editor value="<p>Place the cursor here.</p>"></ejs-richtexteditor-ui>`
+})
+export class App {
+    @ViewChild('editor') public rteObj!: RichTextEditorUIComponent;
+
+    public async insertLink(): Promise<void> {
+        const result: CommandExecutedEventArgs = await this.rteObj.commands().link()
+            .url('https://www.syncfusion.com')
+            .text('Syncfusion')
+            .title('Syncfusion home')
+            .target('_blank')
+            .apply();
+        console.log(result.status); // 'success' | 'noop' | 'cancelled' | 'aborted' | 'failed'
+    }
+
+    public editLink(): void {
+        this.rteObj.commands().link().operation('edit').url('https://help.syncfusion.com').apply();
+    }
+
+    public removeLink(): void {
+        this.rteObj.commands().link().operation('remove').apply();
+    }
+}
+```
+
+- `insert` / `edit` do nothing when the address is empty.
+- `open` and `copy` need the address: `commands().link().operation('open').url(href).target('_blank').apply()`.
+
 ## Keyboard shortcut
 
 | Action | Windows / Linux | macOS | Description |
 | :--- | :--- | :--- | :--- |
 | **Insert Link** | <kbd>Ctrl</kbd> + <kbd>K</kbd> | <kbd>⌘</kbd> + <kbd>K</kbd> | Opens the dialog to insert or edit a hyperlink. |
+
+The action key is `link` (default `ctrl+k`). Override it with the top-level `keyBindings` input (not `toolbarSettings.keyBindings`):
+
+```html
+<ejs-richtexteditor-ui [keyBindings]="{ link: 'ctrl+shift+k' }"></ejs-richtexteditor-ui>
+```
+
+## Events
+
+| Event | Relevance to links |
+| --- | --- |
+| `(beforeCommandExecute)` | Raised for `args.command === 'link'` from the dialog and quick toolbar (`source: 'dialog'`) and from the API (`source: 'api'`). Link-on-paste is also reported as `'api'`, so do not use `source` alone to tell paste from code. `args.value` is the link payload (`operation`, `href`/`url`, `displayText`/`text`, `title`, `target`, `rel`). Set `args.cancel = true` or replace `args.value`. |
+| `(commandExecuted)` | After the `link` command: `status`, `documentChanged`, final `value`. |
+| `(beforeDialogOpen)` / `(beforeDialogClose)` | `args.source === 'Link'` for the link dialog. Cancelable. |
+
+## Common Use Cases
+
+### Force new tab with rel="noopener noreferrer"
+
+```ts
+public onBeforeCommand(args: BeforeCommandExecuteEventArgs): void {
+    if (args.command === 'link' && (args.value.operation === 'insert' || args.value.operation === 'edit')) {
+        args.value = { ...args.value, target: '_blank', rel: 'noopener noreferrer' };
+    }
+}
+```
+
+```html
+<ejs-richtexteditor-ui [linkSettings]="linkSettings" (beforeCommandExecute)="onBeforeCommand($event)"></ejs-richtexteditor-ui>
+```
+
+### Allow only HTTPS links from any source (dialog, paste and API)
+
+```ts
+public linkSettings: LinkSettingsModel = { allowedProtocols: ['https'], defaultProtocol: 'https' };
+
+private isSafe(href: string): boolean {
+    return /^https:\/\//i.test(href) || /^[/?#]/.test(href);
+}
+
+public onBeforeCommand(args: BeforeCommandExecuteEventArgs): void {
+    if (args.command === 'link' && (args.value.operation === 'insert' || args.value.operation === 'edit')) {
+        const href: string = (args.value.href || args.value.url || '').trim();
+        if (!this.isSafe(href)) {
+            args.cancel = true; // also covers commands().link() calls, which skip allowedProtocols
+        }
+    }
+}
+```
+
+### Other recipes
+
+- **Same-tab internal links, no auto https**: `{ defaultTarget: '_self', autoPrependProtocol: false }`.
+- **Phone and email only**: `{ allowedProtocols: ['mailto', 'tel'], defaultProtocol: 'mailto' }`.
+- **Disable auto-linking on paste**: `{ linkOnPaste: false }`.
+- **Track created links**: in `(commandExecuted)`, check `args.command === 'link' && args.status === 'success' && args.value.operation !== 'remove'`.
+
+## Pitfalls and Troubleshooting
+
+- **Link button missing**: `toolbarSettings.items` replaces the whole toolbar; include `'Link'`. With a custom `[extensions]` array that has no `basicExtension`, add `linkExtension`.
+- **`defaultProtocol` not in `allowedProtocols`**: a console warning is logged and the first allowed protocol is used.
+- **Programmatic links bypass `allowedProtocols`**: validate in `beforeCommandExecute` or before `apply()`.
+- **Wrong quick toolbar names**: use `'Open' | 'Copy' | 'Edit' | 'Remove'`, not `'OpenLink'` and so on.
+- **No `rel` builder**: set `rel` in `beforeCommandExecute`.
+- **"Open in new window" unchecked still opens a new tab**: unchecked means `defaultTarget`, which is `'_blank'` by default. Use `'_self'` or `''` to change it.
+- **Old API names do not exist**: `SlashCommandService`, `insertLink` toolbar string, `executeCommand('createLink')`. Use `'Link'`, `linkExtension`, `beforeCommandExecute` / `commandExecuted` and `commands().link()`.
+
 ---
 
 ## API Reference
@@ -320,7 +472,7 @@ Builder for link command with chainable URL/text options. Owns the link-command 
 - `text(textValue: string): this` — Set the visible text of the link.
 - `target(targetValue: string | null): this` — Set the target attribute (e.g. `'_blank'`, `'_self'`).
 - `title(titleValue: string | null): this` — Set the title/tooltip attribute of the link.
-- `source(event: MouseEvent | KeyboardEvent): this` — Capture the originating event so the action pipeline can forward it through `EditorController.process`. Optional for callers that only need a fire-and-forget mutation (e.g. `executeCommand('link', ...)`).
+- `source(event: MouseEvent | KeyboardEvent): this` — Capture the originating event so the action pipeline can forward it through `EditorController.process`. Optional for callers that only need a fire-and-forget mutation (e.g. a plain command call).
 - `apply(): void` — Execute the link command and dispatch through the action pipeline.
 
 ---

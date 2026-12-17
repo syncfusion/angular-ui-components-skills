@@ -38,6 +38,13 @@
   - [FormatModel](#formatmodel)
   - [TextAlignment](#textalignment)
   - [ToggleCommandBuilder](#togglecommandbuilder)
+  - [FontColor](#fontcolor)
+  - [BackgroundColor](#backgroundcolor)
+  - [FontColorModel](#fontcolormodel)
+  - [BackgroundColorModel](#backgroundcolormodel)
+  - [ColorModeType](#colormodetype)
+  - [ColorPickerType](#colorpickertype)
+  - [CommandExecutor](#commandexecutor)
 
 ---
 
@@ -45,7 +52,7 @@
 
 The Modern Rich Text Editor ships a curated set of inline formats that apply character-level marks to the selected text without changing the surrounding block. The toolbar palette exposes these formats through built-in items, and the same formats are reachable from code through the fluent `commands()` builder. This page lists every inline format the component supports, the toolbar item that triggers it, and how it is exposed in code. For configuration of the inline dropdowns and color pickers, see [Configuration Options](#configuration-options). For runtime invocation of every inline format, see [Inline Format Commands (fluent builder)](#inline-format-commands-fluent-builder).
 
-The Modern Rich Text Editor exposes every inline format through two equivalent surfaces — a toolbar click and the fluent `editor.commands().<builder>().<setter>().apply()` chain. Both routes converge on the same [`actionBegin`](https://ej2.syncfusion.com/angular/documentation/api/richtexteditor-ui/index-default#actionbegin) / [`actionComplete`](https://ej2.syncfusion.com/angular/documentation/api/richtexteditor-ui/index-default#actionComplete) pipeline and share identical cancellation and history semantics.
+The Modern Rich Text Editor exposes every inline format through two equivalent surfaces — a toolbar click and the fluent `editor.commands().<builder>().<setter>().apply()` chain. Both routes converge on the same `(beforeCommandExecute)` / `(commandExecuted)` pipeline and share identical cancellation and history semantics.
 
 ## Available inline formats
 
@@ -56,9 +63,9 @@ The table below lists the inline formats available in the Modern Rich Text Edito
 | Bold | Makes the selected text thicker and darker. | toolbarSettings: { items: ['Bold'] } |
 | Italic | Slants the selected text to the right. | toolbarSettings: { items: ['Italic'] } |
 | Underline | Adds a line beneath the selected text. | toolbarSettings: { items: ['Underline'] } |
-| StrikeThrough | Applies a line through the selected text. | toolbarSettings: { items: ['StrikeThrough'] } |
-| SubScript | Positions the selected text slightly below the normal line. | toolbarSettings: { items: ['SubScript'] } |
-| SuperScript | Positions the selected text slightly above the normal line. | toolbarSettings: { items: ['SuperScript'] } |
+| Strikethrough | Applies a line through the selected text. | toolbarSettings: { items: ['Strikethrough'] } |
+| Subscript | Positions the selected text slightly below the normal line. | toolbarSettings: { items: ['Subscript'] } |
+| Superscript | Positions the selected text slightly above the normal line. | toolbarSettings: { items: ['Superscript'] } |
 | LowerCase | Converts the selected text to lowercase. | toolbarSettings: { items: ['LowerCase'] } |
 | UpperCase | Converts the selected text to uppercase. | toolbarSettings: { items: ['UpperCase'] } |
 | InlineCode | Formats the selected text as inline code. | toolbarSettings: { items: ['InlineCode'] } |
@@ -68,20 +75,22 @@ The table below lists the inline formats available in the Modern Rich Text Edito
 | BackgroundColor | Applies a highlight (background) color to the selected text. | toolbarSettings: { items: ['BackgroundColor'] } |
 | ClearFormat | Removes all inline formatting from the selected text. | toolbarSettings: { items: ['ClearFormat'] } |
 
+Most of these formats need an extension. `Bold`, `Italic`, `Underline`, `Strikethrough` and `InlineCode` are in `basicExtension` (the default). `Subscript`, `Superscript`, `LowerCase`, `UpperCase`, `FontName`, `FontSize`, `FontColor`, `BackgroundColor` and `ClearFormat` need `standardExtension` (or the individual extension). A toolbar item whose extension is not loaded is dropped with a dev-mode console warning. A non-empty `extensions` array replaces the default, so keep `basicExtension` or `standardExtension` in it. Extensions are read once at creation; to change them, destroy and re-create the component with `@if (show)` / `*ngIf`.
+
 ```ts
 import { Component } from '@angular/core';
-import { RichTextEditorUIModule, SlashCommandService } from '@syncfusion/ej2-angular-richtexteditor-ui';
+import { RichTextEditorUIModule, standardExtension, ToolbarSettingsModel } from '@syncfusion/ej2-angular-richtexteditor-ui';
 
 @Component({
     imports: [RichTextEditorUIModule],
     standalone: true,
     selector: 'app-root',
-    providers: [SlashCommandService],
     templateUrl: './app.component.html'
 })
 export class App {
+    public extensions = [standardExtension];
     public placeholder: string = 'Type something ...';
-    public toolbarSettings: object = {
+    public toolbarSettings: ToolbarSettingsModel = {
         items: [
             'Bold', 'Italic', 'Underline', 'Strikethrough',
             'Subscript', 'Superscript', 'LowerCase', 'UpperCase', '|',
@@ -95,6 +104,7 @@ export class App {
 
 ```html
 <ejs-richtexteditor-ui
+    [extensions]="extensions"
     [placeholder]="placeholder"
     [toolbarSettings]="toolbarSettings">
 </ejs-richtexteditor-ui>
@@ -102,7 +112,7 @@ export class App {
 
 ## Toggle text styles
 
-The toggle styles include `Bold`, `Italic`, `Underline`, `StrikeThrough`, `SubScript`, `SuperScript`, `LowerCase`, `UpperCase`, and `InlineCode`. They carry no value payload — clicking the toolbar item, or invoking the command without arguments, flips the mark for the selection or sets the active typing mark for a collapsed caret.
+The toggle styles include `Bold`, `Italic`, `Underline`, `Strikethrough`, `Subscript`, `Superscript`, `LowerCase`, `UpperCase`, and `InlineCode`. They carry no value payload — clicking the toolbar item, or invoking the command without arguments, flips the mark for the selection or sets the active typing mark for a collapsed caret.
 
 ## Font and styling
 
@@ -114,7 +124,7 @@ The `ClearFormat` toolbar item strips every inline mark (bold, italic, underline
 
 ## Inline Format Commands (fluent builder)
 
-The Modern Rich Text Editor exposes every inline format through two equivalent surfaces — a toolbar click and the fluent `editor.commands().<builder>().<setter>().apply()` chain. Both routes converge on the same `actionBegin` / `actionComplete` pipeline and share identical cancellation and history semantics.
+The Modern Rich Text Editor exposes every inline format through two equivalent surfaces — a toolbar click and the fluent `editor.commands().<builder>().<setter>().apply()` chain. Both routes converge on the same `beforeCommandExecute` / `commandExecuted` pipeline and share identical cancellation and history semantics.
 
 ### Toggle text-style commands
 
@@ -177,7 +187,7 @@ The toolbar item label is `FontName`, but the command name and mark type are bot
 
 ```ts
 import { Component, ViewChild } from '@angular/core';
-import { RichTextEditorUIModule, RichTextEditorUIComponent } from '@syncfusion/ej2-angular-richtexteditor-ui';
+import { RichTextEditorUIModule, RichTextEditorUIComponent, standardExtension, ToolbarSettingsModel } from '@syncfusion/ej2-angular-richtexteditor-ui';
 
 @Component({
     imports: [RichTextEditorUIModule],
@@ -188,9 +198,10 @@ import { RichTextEditorUIModule, RichTextEditorUIComponent } from '@syncfusion/e
 })
 export class App {
     @ViewChild('editor') public rteObj!: RichTextEditorUIComponent;
+    public extensions = [standardExtension];
 
     public placeholder: string = 'Type something ...';
-    public toolbarSettings: object = {
+    public toolbarSettings: ToolbarSettingsModel = {
         items: [
             'Bold', 'Italic', 'Underline', 'Strikethrough',
             '|',
@@ -220,6 +231,7 @@ export class App {
 </div>
 <ejs-richtexteditor-ui
     #editor
+    [extensions]="extensions"
     [placeholder]="placeholder"
     [toolbarSettings]="toolbarSettings">
 </ejs-richtexteditor-ui>
@@ -239,18 +251,18 @@ You can add the `FontName` tool to the Modern Rich Text Editor toolbar using the
 
 ```ts
 import { Component } from '@angular/core';
-import { RichTextEditorUIModule, SlashCommandService } from '@syncfusion/ej2-angular-richtexteditor-ui';
+import { RichTextEditorUIModule, standardExtension, ToolbarSettingsModel } from '@syncfusion/ej2-angular-richtexteditor-ui';
 
 @Component({
     imports: [RichTextEditorUIModule],
     standalone: true,
     selector: 'app-root',
-    providers: [SlashCommandService],
     templateUrl: './app.component.html'
 })
 export class App {
+    public extensions = [standardExtension];
     public placeholder: string = 'Type something ...';
-    public toolbarSettings: object = {
+    public toolbarSettings: ToolbarSettingsModel = {
         items: ['FontName']
     };
 }
@@ -258,6 +270,7 @@ export class App {
 
 ```html
 <ejs-richtexteditor-ui
+    [extensions]="extensions"
     [placeholder]="placeholder"
     [toolbarSettings]="toolbarSettings">
 </ejs-richtexteditor-ui>
@@ -269,21 +282,21 @@ The Modern Rich Text Editor supports providing custom fonts along with the exist
 
 ```ts
 import { Component } from '@angular/core';
-import { RichTextEditorUIModule, SlashCommandService } from '@syncfusion/ej2-angular-richtexteditor-ui';
+import { RichTextEditorUIModule, RichTextEditorUIModel, standardExtension, ToolbarSettingsModel } from '@syncfusion/ej2-angular-richtexteditor-ui';
 
 @Component({
     imports: [RichTextEditorUIModule],
     standalone: true,
     selector: 'app-root',
-    providers: [SlashCommandService],
     templateUrl: './app.component.html'
 })
 export class App {
+    public extensions = [standardExtension];
     public placeholder: string = 'Type something ...';
-    public toolbarSettings: object = {
+    public toolbarSettings: ToolbarSettingsModel = {
         items: ['FontName']
     };
-    public fontFamily: object = {
+    public fontFamily: RichTextEditorUIModel['fontFamily'] = {
         items: [
             { text: 'Default', value: 'Default' },
             { text: 'Segoe UI', value: 'Segoe UI, sans-serif' },
@@ -297,6 +310,7 @@ export class App {
 
 ```html
 <ejs-richtexteditor-ui
+    [extensions]="extensions"
     [placeholder]="placeholder"
     [toolbarSettings]="toolbarSettings"
     [fontFamily]="fontFamily">
@@ -308,21 +322,25 @@ export class App {
 To use web fonts in the Modern Rich Text Editor, the web fonts do not need to be present on the local machine. To add web fonts to the editor, refer the web font links in your page and add the font names to the [fontFamily](https://ej2.syncfusion.com/angular/documentation/api/richtexteditor-ui/fontFamily#items) property.
 
 ```ts
-import { RichTextEditorUIModule } from '@syncfusion/ej2-angular-richtexteditor-ui';
+import { Component } from '@angular/core';
+import { RichTextEditorUIModule, RichTextEditorUIModel, standardExtension, ToolbarSettingsModel } from '@syncfusion/ej2-angular-richtexteditor-ui';
 
 @Component({
     imports: [RichTextEditorUIModule],
     standalone: true,
+    selector: 'app-root',
     template: `<ejs-richtexteditor-ui
+        [extensions]="extensions"
         [toolbarSettings]="toolbarSettings"
         [fontFamily]="fontFamily">
     </ejs-richtexteditor-ui>`
 })
 export class App {
-    public toolbarSettings: object = {
+    public toolbarSettings: ToolbarSettingsModel = {
         items: ['FontName']
     };
-    public fontFamily: object = {
+    public extensions = [standardExtension];
+    public fontFamily: RichTextEditorUIModel['fontFamily'] = {
         items: [
             { text: 'Default', value: 'Default' },
             { text: 'Roboto', value: 'Roboto, sans-serif' },
@@ -349,18 +367,18 @@ You can add the `FontSize` tool to the Modern Rich Text Editor toolbar using the
 
 ```ts
 import { Component } from '@angular/core';
-import { RichTextEditorUIModule, SlashCommandService } from '@syncfusion/ej2-angular-richtexteditor-ui';
+import { RichTextEditorUIModule, standardExtension, ToolbarSettingsModel } from '@syncfusion/ej2-angular-richtexteditor-ui';
 
 @Component({
     imports: [RichTextEditorUIModule],
     standalone: true,
     selector: 'app-root',
-    providers: [SlashCommandService],
     templateUrl: './app.component.html'
 })
 export class App {
+    public extensions = [standardExtension];
     public placeholder: string = 'Type something ...';
-    public toolbarSettings: object = {
+    public toolbarSettings: ToolbarSettingsModel = {
         items: ['FontSize']
     };
 }
@@ -368,6 +386,7 @@ export class App {
 
 ```html
 <ejs-richtexteditor-ui
+    [extensions]="extensions"
     [placeholder]="placeholder"
     [toolbarSettings]="toolbarSettings">
 </ejs-richtexteditor-ui>
@@ -379,21 +398,21 @@ The Modern Rich Text Editor supports providing custom sizes along with the exist
 
 ```ts
 import { Component } from '@angular/core';
-import { RichTextEditorUIModule, SlashCommandService } from '@syncfusion/ej2-angular-richtexteditor-ui';
+import { RichTextEditorUIModule, RichTextEditorUIModel, standardExtension, ToolbarSettingsModel } from '@syncfusion/ej2-angular-richtexteditor-ui';
 
 @Component({
     imports: [RichTextEditorUIModule],
     standalone: true,
     selector: 'app-root',
-    providers: [SlashCommandService],
     templateUrl: './app.component.html'
 })
 export class App {
+    public extensions = [standardExtension];
     public placeholder: string = 'Type something ...';
-    public toolbarSettings: object = {
+    public toolbarSettings: ToolbarSettingsModel = {
         items: ['FontSize']
     };
-    public fontSize: object = {
+    public fontSize: RichTextEditorUIModel['fontSize'] = {
         items: [
             { text: 'Default', value: 'Default' },
             { text: '10', value: '10px' },
@@ -410,6 +429,7 @@ export class App {
 
 ```html
 <ejs-richtexteditor-ui
+    [extensions]="extensions"
     [placeholder]="placeholder"
     [toolbarSettings]="toolbarSettings"
     [fontSize]="fontSize">
@@ -422,18 +442,18 @@ You can add the `FontColor` and `BackgroundColor` tools to the Modern Rich Text 
 
 ```ts
 import { Component } from '@angular/core';
-import { RichTextEditorUIModule, SlashCommandService } from '@syncfusion/ej2-angular-richtexteditor-ui';
+import { RichTextEditorUIModule, standardExtension, ToolbarSettingsModel } from '@syncfusion/ej2-angular-richtexteditor-ui';
 
 @Component({
     imports: [RichTextEditorUIModule],
     standalone: true,
     selector: 'app-root',
-    providers: [SlashCommandService],
     templateUrl: './app.component.html'
 })
 export class App {
+    public extensions = [standardExtension];
     public placeholder: string = 'Type something ...';
-    public toolbarSettings: object = {
+    public toolbarSettings: ToolbarSettingsModel = {
         items: ['FontColor', 'BackgroundColor']
     };
 }
@@ -441,6 +461,7 @@ export class App {
 
 ```html
 <ejs-richtexteditor-ui
+    [extensions]="extensions"
     [placeholder]="placeholder"
     [toolbarSettings]="toolbarSettings">
 </ejs-richtexteditor-ui>
@@ -454,27 +475,27 @@ The number of columns in the color palette for both `FontColor` and `BackgroundC
 
 ```ts
 import { Component } from '@angular/core';
-import { RichTextEditorUIModule, SlashCommandService } from '@syncfusion/ej2-angular-richtexteditor-ui';
+import { RichTextEditorUIModule, FontColorModel, BackgroundColorModel, standardExtension, ToolbarSettingsModel } from '@syncfusion/ej2-angular-richtexteditor-ui';
 
 @Component({
     imports: [RichTextEditorUIModule],
     standalone: true,
     selector: 'app-root',
-    providers: [SlashCommandService],
     templateUrl: './app.component.html'
 })
 export class App {
+    public extensions = [standardExtension];
     public placeholder: string = 'Type something ...';
-    public toolbarSettings: object = {
+    public toolbarSettings: ToolbarSettingsModel = {
         items: ['FontColor', 'BackgroundColor']
     };
-    public fontColor: object = {
+    public fontColor: FontColorModel = {
         default: '#DC2626',
         mode: 'Palette',
         columns: 5,
         modeSwitcher: true
     };
-    public backgroundColor: object = {
+    public backgroundColor: BackgroundColorModel = {
         default: '#FFF7C7',
         mode: 'Picker',
         columns: 5,
@@ -485,6 +506,7 @@ export class App {
 
 ```html
 <ejs-richtexteditor-ui
+    [extensions]="extensions"
     [placeholder]="placeholder"
     [toolbarSettings]="toolbarSettings"
     [fontColor]="fontColor"
@@ -509,7 +531,7 @@ Use the keyBindings property to customize or override the default keyboard short
 
 ```ts
 import { Component } from '@angular/core';
-import { RichTextEditorUIModule } from '@syncfusion/ej2-angular-richtexteditor-ui';
+import { RichTextEditorUIModule, RichTextEditorUIModel, standardExtension, ToolbarSettingsModel } from '@syncfusion/ej2-angular-richtexteditor-ui';
 
 @Component({
     imports: [RichTextEditorUIModule],
@@ -518,20 +540,28 @@ import { RichTextEditorUIModule } from '@syncfusion/ej2-angular-richtexteditor-u
     templateUrl: './app.component.html'
 })
 export class App {
-    public toolbarSettings: object = {
-        items: ['Bold', 'Italic', 'Underline', 'Strikethrough', '|', 'BulletList', 'NumberedList', '|', 'Link', 'Image', 'Table', 'CodeBlock', '|', 'Undo', 'Redo'],
-        keyBindings: {
-            link: 'ctrl+alt+k',
-            image: 'ctrl+alt+i',
-            'code-block': 'ctrl+shift+c'
-        }
+    public extensions = [standardExtension];
+    public toolbarSettings: ToolbarSettingsModel = {
+        items: ['Bold', 'Italic', 'Underline', 'Strikethrough', '|', 'BulletList', 'NumberedList', '|', 'Link', 'Image', 'Table', 'CodeBlock', '|', 'Undo', 'Redo']
+    };
+    // keyBindings is a top-level input, not part of toolbarSettings
+    public keyBindings: RichTextEditorUIModel['keyBindings'] = {
+        'strikethrough': 'ctrl+alt+s',
+        'clear-format': '',
+        'code-block': 'ctrl+shift+c'
     };
 }
 ```
 
 ```html
-<ejs-richtexteditor-ui [toolbarSettings]="toolbarSettings"></ejs-richtexteditor-ui>
+<ejs-richtexteditor-ui
+    [extensions]="extensions"
+    [toolbarSettings]="toolbarSettings"
+    [keyBindings]="keyBindings">
+</ejs-richtexteditor-ui>
 ```
+
+Actions you do not list keep their defaults, and an empty string removes a shortcut. The inline-format action names are `bold`, `italic`, `underline`, `strikethrough`, `subscript`, `superscript`, `inlinecode`, `uppercase`, `lowercase` and `clear-format`. Font family, font size, colors and line height have no default shortcut. See [toolbar.md](toolbar.md) for the full list of action names.
 
 ## Keyboard shortcuts (text formatting)
 
@@ -746,3 +776,73 @@ Base builder for toggle commands (bold, italic, etc.).
 #### Methods
 
 - `apply(): void` — Executes the toggle command. Returns `void`.
+
+
+---
+
+### FontColor
+
+Source: <https://ej2.syncfusion.com/angular/documentation/api/richtexteditor-ui/fontcolor>
+
+Configuration for the font color picker (`FontColor` toolbar item).
+
+#### Properties
+
+- `columns: number` — Number of columns in the color palette. Defaults to `5`.
+- `default: string` — Default font color. Defaults to `'#DC2626'`.
+- `mode: ColorModeType` — Color mode. Defaults to `'Palette'`.
+- `modeSwitcher: boolean` — Shows or hides the mode switcher button. Defaults to `false`.
+- `preset: { [key: string]: string[] }` — Custom color codes keyed by group label. Defaults to a `Custom` group of 25 colors.
+- `showRecentColors: boolean` — Shows the recent colors section in the picker. Defaults to `true`.
+
+---
+
+### BackgroundColor
+
+Source: <https://ej2.syncfusion.com/angular/documentation/api/richtexteditor-ui/backgroundcolor>
+
+Configuration for the background (highlight) color picker. It has the same properties as `FontColor`. The default color is `'#FFF7C7'`.
+
+---
+
+### FontColorModel
+
+Interface for the class `FontColor`. It has the same properties as `FontColor` (`columns`, `default`, `mode`, `modeSwitcher`, `preset`, `showRecentColors`).
+
+---
+
+### BackgroundColorModel
+
+Interface for the class `BackgroundColor`. It has the same properties as `BackgroundColor`.
+
+---
+
+### ColorModeType
+
+Color picker display modes.
+
+- `Palette` — Renders a fixed swatch grid.
+- `Picker` — Renders an inline color picker only (no palette).
+
+---
+
+### ColorPickerType
+
+Identifies which color picker triggered an event or is referenced in a payload.
+
+- `FontColor`
+- `BackgroundColor`
+
+---
+
+### CommandExecutor
+
+The object returned by `commands()`. Inline-format builders:
+
+| Method | Returns |
+|--------|---------|
+| `bold()`, `italic()`, `underline()`, `strikethrough()`, `subscript()`, `superscript()`, `inlineCode()`, `uppercase()`, `lowercase()`, `clearFormat()` | `ToggleCommandBuilder` |
+| `fontColor()`, `backgroundColor()` | `ColorCommandBuilder` |
+| `fontName()` | `FontFamilyCommandBuilder` |
+| `fontSize()` | `FontSizeCommandBuilder` |
+| `setTextAlign()` | `AlignmentCommandBuilder` |

@@ -3,6 +3,9 @@
 ## Table of Contents
 - [Overview](#overview)
 - [List Types Overview](#list-types-overview)
+- [Setup and Required Extensions](#setup-and-required-extensions)
+- [Toolbar Items](#toolbar-items)
+- [listSettings Properties](#listsettings-properties)
 - [Configuring List Items in Toolbar](#configuring-list-items-in-toolbar)
 - [Common Commands](#common-commands)
 - [NumberFormat List](#numberformat-list)
@@ -16,7 +19,12 @@
 - [Checklist](#checklist)
   - [Checkbox Shape (`checklistType`)](#checkbox-shape-checklisttype)
   - [Commands Support](#commands-support-2)
+- [Nested Lists](#nested-lists)
+- [Slash Command and Markdown Triggers](#slash-command-and-markdown-triggers)
+- [Intercepting List Commands](#intercepting-list-commands)
 - [Keyboard shortcuts (lists & indentation)](#keyboard-shortcuts-lists--indentation)
+- [Common Use Cases](#common-use-cases)
+- [Pitfalls and Troubleshooting](#pitfalls-and-troubleshooting)
 - [API Reference](#api-reference)
   - [BulletFormatList](#bulletformatlist)
   - [BulletFormatListItem](#bulletformatlistitem)
@@ -47,19 +55,54 @@ The Rich Text Editor provides three distinct list types, each designed for diffe
 | **BulletFormat List** | Unordered lists with bullet markers | Key points, feature lists, general items |
 | **Checklist** | Interactive checkbox items | Task lists, requirements, verification items |
 
+## Setup and Required Extensions
+
+| Feature | Extension | Preset |
+| --- | --- | --- |
+| Numbered / bulleted lists, list style dropdowns | `listExtension` | basic (default) |
+| Checklist (task list) | `checklistExtension` **plus** `listExtension` | standard |
+| Tab / Shift+Tab nesting, `Indent` / `Outdent` items | `indentOutdentExtension` | standard |
+| Slash command list items | `slashCommandExtension` | standard |
+
+- Features load through the `[extensions]` input. A non-empty array replaces the default `basicExtension`, so include a preset: `[basicExtension, checklistExtension]`. Do not use `[checklistExtension]` alone.
+- Import extensions from `@syncfusion/ej2-angular-richtexteditor-ui` (it re-exports the core package).
+- Loading an extension does not add toolbar items; add them to `toolbarSettings.items`. Items whose extension is missing are dropped with a console warning.
+
+## Toolbar Items
+
+| Item | Type | Description | Extension |
+| --- | --- | --- | --- |
+| `NumberedList` | button | Toggles a numbered list | `listExtension` |
+| `BulletList` | button | Toggles a bulleted list | `listExtension` |
+| `NumberFormatList` | split button | Numbered list + dropdown of number styles | `listExtension` |
+| `BulletFormatList` | split button | Bulleted list + dropdown of bullet styles | `listExtension` |
+| `Checklist` | button | Toggles a checklist | `checklistExtension` + `listExtension` |
+
+The default toolbar already has `NumberFormatList` and `BulletFormatList`. Classic names `OrderedList` / `UnorderedList` do not exist.
+
+## listSettings Properties
+
+| Property | Type | Default | Description |
+| --- | --- | --- | --- |
+| `numberFormatListItems` | `NumberFormatListItem[]` | 6 number styles | Entries of the `NumberFormatList` dropdown |
+| `bulletFormatListItems` | `BulletFormatListItem[]` | 3 bullet styles | Entries of the `BulletFormatList` dropdown |
+| `checklistType` | `'Circle' \| 'Square'` | `'Square'` | Checkbox marker shape |
+
+Each entry is a built-in style string (for example `'disc'`) or a `{ text, listType }` object. `listSettings` can change at runtime and the dropdown refreshes. Only the nine built-in styles are applied; other CSS values (`lower-latin`, custom counter styles) are ignored, and extra fields such as `id` / `command` are ignored by the toolbar.
+
 ## Configuring List Items in Toolbar
 
 To configure which list format options appear in the toolbar, use the toolbar item configuration. List items are configured through the [`listSettings`](https://ej2.syncfusion.com/angular/documentation/api/richtexteditor-ui/listSettings) property when setting up toolbar items.
 
 ```ts
-public toolbar: object = {
+public toolbarSettings: ToolbarSettingsModel = {
     items: [
         'NumberFormatList',  // Displays configured number formats
         'BulletFormatList',  // Displays configured bullet styles
         'Checklist'          // Displays checklist button
     ]
 };
-public listSettings: object = {
+public listSettings: RichTextEditorUIModel['listSettings'] = {
     numberFormatListItems: [
         { text: 'Decimal', listType: 'decimal' },
         { text: 'Roman', listType: 'upper-roman' }
@@ -74,7 +117,7 @@ public listSettings: object = {
 
 ```html
 <ejs-richtexteditor-ui
-    [toolbarSettings]="toolbar"
+    [toolbarSettings]="toolbarSettings"
     [listSettings]="listSettings">
 </ejs-richtexteditor-ui>
 ```
@@ -82,17 +125,21 @@ public listSettings: object = {
 ## Common Commands
 
 All list operations use the following commands:
-- **`numberedList`** - Create a numbered list
-- **`bulletList`** - Create a bulleted list
-- **`toggleTaskList`** - Create a checklist
-- **`setListStyle`** - Change the current list style
+- **`numberedList()`** - Toggle a numbered list
+- **`bulletList()`** - Toggle a bulleted list
+- **`toggleTaskList()`** - Toggle a checklist (event command name `checklist`)
+- **`setListStyle()`** - Change the current list style (`.listType(style)`)
+- **`indent()` / `outdent()`** - Nest or lift a list item (needs `indentOutdentExtension`)
 
 ```ts
 // Create a bullet list
 this.rteObj.commands().bulletList().apply();
 
-// Change to Roman numerals
+// Numbered list with a style
 this.rteObj.commands().numberedList().options({ listType: 'upper-alpha' }).apply();
+
+// Change the style of the current list
+this.rteObj.commands().setListStyle().listType('lower-roman').apply();
 
 // Toggle checklist
 this.rteObj.commands().toggleTaskList().apply();
@@ -128,18 +175,17 @@ The following example demonstrates how to add the number format list in toolbar 
 
 ```ts
 import { Component } from '@angular/core';
-import { RichTextEditorUIModule, SlashCommandService } from '@syncfusion/ej2-angular-richtexteditor-ui';
+import { RichTextEditorUIModule, ToolbarSettingsModel, RichTextEditorUIModel } from '@syncfusion/ej2-angular-richtexteditor-ui';
 
 @Component({
     imports: [RichTextEditorUIModule],
     standalone: true,
     selector: 'app-root',
-    providers: [SlashCommandService],
     templateUrl: './app.component.html'
 })
 export class App {
     public placeholder: string = 'Type something ...';
-    public toolbarSettings: object = {
+    public toolbarSettings: ToolbarSettingsModel = {
         items: ['NumberFormatList']
     };
 }
@@ -162,21 +208,20 @@ The following example demonstrates how to customize the number format list in th
 
 ```ts
 import { Component } from '@angular/core';
-import { RichTextEditorUIModule, SlashCommandService } from '@syncfusion/ej2-angular-richtexteditor-ui';
+import { RichTextEditorUIModule, ToolbarSettingsModel, RichTextEditorUIModel } from '@syncfusion/ej2-angular-richtexteditor-ui';
 
 @Component({
     imports: [RichTextEditorUIModule],
     standalone: true,
     selector: 'app-root',
-    providers: [SlashCommandService],
     templateUrl: './app.component.html'
 })
 export class App {
     public placeholder: string = 'Type something ...';
-    public toolbarSettings: object = {
+    public toolbarSettings: ToolbarSettingsModel = {
         items: ['NumberFormatList']
     };
-    public listSettings: object = {
+    public listSettings: RichTextEditorUIModel['listSettings'] = {
         numberFormatListItems: [
             { text: 'Decimal', listType: 'decimal' },
             { text: 'Roman', listType: 'upper-roman' },
@@ -218,10 +263,10 @@ this.rteObj.commands().numberedList().apply();
 
 **Command:** `setListStyle`
 
-**Description:** Changes the numbering format of an existing numbered list without creating a new list.
+**Description:** Changes the numbering format of an existing numbered list (the list is created if needed).
 
 **Options:**
-- `listType` (required) - The new numbering format to apply
+- `.listType(style)` (required) - The new numbering format to apply
 
 **Available Formats:**
 - `'decimal'` - Standard numbering (1, 2, 3, ...)
@@ -235,7 +280,7 @@ this.rteObj.commands().numberedList().apply();
 
 ```ts
 // Change current list to Uppercase letters
-this.rteObj.commands().numberedList().options({ listType: 'upper-alpha' }).apply();
+this.rteObj.commands().setListStyle().listType('upper-alpha').apply();
 ```
 
 ## BulletFormat List
@@ -262,18 +307,17 @@ The following example demonstrates how to add the bullet format list in toolbar 
 
 ```ts
 import { Component } from '@angular/core';
-import { RichTextEditorUIModule, SlashCommandService } from '@syncfusion/ej2-angular-richtexteditor-ui';
+import { RichTextEditorUIModule, ToolbarSettingsModel, RichTextEditorUIModel } from '@syncfusion/ej2-angular-richtexteditor-ui';
 
 @Component({
     imports: [RichTextEditorUIModule],
     standalone: true,
     selector: 'app-root',
-    providers: [SlashCommandService],
     templateUrl: './app.component.html'
 })
 export class App {
     public placeholder: string = 'Type something ...';
-    public toolbarSettings: object = {
+    public toolbarSettings: ToolbarSettingsModel = {
         items: ['BulletFormatList']
     };
 }
@@ -302,17 +346,19 @@ The `checklistType` property defines the visual shape of checkboxes in checklist
 
 ```ts
 // Create a Rich Text Editor with default square checkboxes
-public toolbarSettings: object = {
+public toolbarSettings: ToolbarSettingsModel = {
     items: ['Checklist']
 };
 
 // Use circular checkboxes
-public listSettings: object = {
+public listSettings: RichTextEditorUIModel['listSettings'] = {
     checklistType: 'Circle'
 };
 
 // Change checkbox shape at runtime
-this.rteObj.listSettings.checklistType = 'Square';
+public useSquare(): void {
+    this.rteObj.listSettings.checklistType = 'Square';
+}
 ```
 
 ### Commands Support
@@ -321,12 +367,86 @@ Commands provide programmatic control over Checklist operations. Use these comma
 
 #### Create Checklist
 
-**Command:** `taskList`
+**Command:** `toggleTaskList` (event command name `checklist`; there is no `taskList()` or `checklist()` builder)
 
 **Description:** Inserts a checklist at the current cursor position or applies checklist formatting to the selected content. If the selected content is already formatted as a checklist, executing the same command again removes the checklist formatting and reverts it to a normal paragraph.
 
 ```ts
 this.rteObj.commands().toggleTaskList().apply();
+```
+
+Checklist items are saved as `<li data-type="taskItem">`. Checklists need `checklistExtension` **plus** `listExtension` (see [Setup and Required Extensions](#setup-and-required-extensions)).
+
+> `listSettings.checklistType` exists in the model (default `'Square'`), but the visual effect of `'Circle'` could not be verified in the source snapshot.
+
+## Nested Lists
+
+Press <kbd>Tab</kbd> in a list item to nest it and <kbd>Shift</kbd> + <kbd>Tab</kbd> to lift it. These are the `indents` / `outdents` key bindings registered by `indentOutdentExtension` (included in `standardExtension`). The `Indent` / `Outdent` toolbar items and `commands().indent()` / `outdent()` do the same. To disable the keys, clear them with the top-level `keyBindings` input: `[keyBindings]="{ indents: '', outdents: '' }"`.
+
+```ts
+import { Component } from '@angular/core';
+import { RichTextEditorUIModule, basicExtension, indentOutdentExtension, ToolbarSettingsModel } from '@syncfusion/ej2-angular-richtexteditor-ui';
+
+@Component({
+    imports: [RichTextEditorUIModule],
+    standalone: true,
+    selector: 'app-root',
+    template: `<ejs-richtexteditor-ui [extensions]="extensions" [toolbarSettings]="toolbarSettings" [value]="value"></ejs-richtexteditor-ui>`
+})
+export class App {
+    public extensions = [basicExtension, indentOutdentExtension];
+    public toolbarSettings: ToolbarSettingsModel = {
+        items: ['NumberFormatList', 'BulletFormatList', '|', 'Outdent', 'Indent']
+    };
+    public value: string = '<ol><li><p>Parent</p><ol><li><p>Child</p></li></ol></li></ol>';
+}
+```
+
+## Slash Command and Markdown Triggers
+
+With `slashCommandExtension` (in `standardExtension`), the slash items `NumberedList`, `BulletList` and `Checklist` (the last also needs `checklistExtension`) are available and are in the default `slashCommandSettings.items`. There is no `slashCommandSettings.enable` property.
+
+```ts
+public slashCommandSettings: SlashCommandSettingsModel = {
+    items: ['Paragraph', 'Heading 2', 'NumberedList', 'BulletList', 'Checklist']
+};
+```
+
+```html
+<ejs-richtexteditor-ui [extensions]="extensions" [slashCommandSettings]="slashCommandSettings"></ejs-richtexteditor-ui>
+```
+
+Auto-format (`interactionSettings.enableAutoFormat`, default `true`): `1. ` at the start of a paragraph starts a numbered list; `- ` or `* ` starts a bulleted list. Disabling it also disables heading/quote/code auto-format.
+
+## Intercepting List Commands
+
+Use the `beforeCommandExecute` and `commandExecuted` outputs.
+
+```ts
+import { BeforeCommandExecuteEventArgs, CommandExecutedEventArgs } from '@syncfusion/ej2-angular-richtexteditor-ui';
+
+public onBeforeCommand(args: BeforeCommandExecuteEventArgs): void {
+    // Force numbered lists to use upper-roman
+    if (args.command === 'numberedList' && !args.value?.listType) {
+        args.value = { ...(args.value || {}), listType: 'upper-roman' };
+    }
+    // Disallow checklists
+    if (args.command === 'checklist') {
+        args.cancel = true;
+    }
+}
+
+public onCommandExecuted(args: CommandExecutedEventArgs): void {
+    if (args.command === 'setListStyle') {
+        console.log('List style now', args.value.listType, args.status);
+    }
+}
+```
+
+```html
+<ejs-richtexteditor-ui [extensions]="extensions"
+    (beforeCommandExecute)="onBeforeCommand($event)"
+    (commandExecuted)="onCommandExecuted($event)"></ejs-richtexteditor-ui>
 ```
 
 ## Keyboard shortcuts (lists & indentation)
@@ -338,6 +458,29 @@ this.rteObj.commands().toggleTaskList().apply();
 | **Checklist** | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>7</kbd> | <kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>7</kbd> | Inserts or toggles an interactive checklist. |
 | **Indent** | <kbd>Tab</kbd> | <kbd>Tab</kbd> | Increases the indentation level of a list item or text. |
 | **Outdent** | <kbd>Shift</kbd> + <kbd>Tab</kbd> | <kbd>Shift</kbd> + <kbd>Tab</kbd> | Decreases the indentation level of a list item or text. |
+
+`keyBindings` keys: `ordered-list`, `unordered-list`, `checklist`, `indents`, `outdents`. `keyBindings` is a top-level input, for example `[keyBindings]="{ 'ordered-list': 'ctrl+alt+n', 'unordered-list': '' }"`. The `checklist` shortcut is in the default bindings, but no extension in the source registers it, so treat it as unverified.
+
+## Common Use Cases
+
+- **To-do editor**: `[basicExtension, checklistExtension]`, toolbar `['Checklist', 'BulletList', '|', 'Bold']`.
+- **Outline numbering**: `numberFormatListItems` of `decimal`, `lower-alpha`, `lower-roman` plus `indentOutdentExtension`; apply a style per level with `setListStyle().listType(...)`.
+- **One bullet style**: `bulletFormatListItems: ['disc']` with the plain `BulletList` button.
+- **Convert to steps button**: select paragraphs, then `this.rteObj.commands().numberedList().options({ listType: 'decimal' }).apply()`. Prevent the button's mousedown from stealing the selection (`(mousedown)="$event.preventDefault()"`).
+- **Stop typed `1. ` / `- ` lists**: `[interactionSettings]="{ enableAutoFormat: false }"`.
+
+## Pitfalls and Troubleshooting
+
+| Symptom | Cause / Fix |
+| --- | --- |
+| `Checklist` item missing (console: `"task-list" extension is not loaded`) | Add `checklistExtension` |
+| Checklist toggles nothing | `listExtension` missing; use a preset or add it |
+| `OrderedList` / `UnorderedList` ignored | Use `NumberedList`, `BulletList`, `NumberFormatList`, `BulletFormatList` |
+| Custom style (`lower-latin`) does nothing | Only the nine built-in styles apply |
+| Tab does not nest | Load `indentOutdentExtension` (or `standardExtension`); do not clear `keyBindings.indents` |
+| `commands().checklist()` / `taskList()` undefined | Use `commands().toggleTaskList()` |
+| `providers: [SlashCommandService]` | Do not exist; use `[extensions]`, `beforeCommandExecute` and `commands()` |
+
 ---
 
 ## API Reference
@@ -452,6 +595,8 @@ Source: <https://ej2.syncfusion.com/angular/documentation/api/richtexteditor-ui/
 #### Properties
 
 - `bulletFormatListItems: BulletFormatListItem[]` — Defines the items displayed in the `BulletFormatList` dropdown. Defaults to `BulletFormatLists`.
+- `checklistType: 'Circle' | 'Square'` — Checkbox shape of checklist items. Defaults to `'Square'`.
+- `checklistType: 'Circle' | 'Square'` — Checkbox shape of checklist items.
 - `numberFormatListItems: NumberFormatListItem[]` — Defines the items displayed in the `NumberFormatList` dropdown. Defaults to `NumberFormatLists`.
 
 ---
@@ -465,4 +610,5 @@ Interface for a class `ListSettings`.
 #### Properties
 
 - `bulletFormatListItems: BulletFormatListItem[]` — Defines the items displayed in the `BulletFormatList` dropdown.
+- `checklistType: 'Circle' | 'Square'` — Checkbox shape of checklist items.
 - `numberFormatListItems: NumberFormatListItem[]` — Defines the items displayed in the `NumberFormatList` dropdown.

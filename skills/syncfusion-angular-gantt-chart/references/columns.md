@@ -6,6 +6,8 @@
 - [Column Headers and Formatting](#column-headers-and-formatting)
 - [Column Template](#column-template)
 - [Serial Number Column](#serial-number-column)
+- [Stacked Headers](#stacked-headers)
+- [Aggregate Columns](#aggregate-columns)
 - [Column Reordering](#column-reordering)
 - [Column Resizing](#column-resizing)
 - [Frozen Columns](#frozen-columns)
@@ -221,6 +223,78 @@ public columns: object[] = [
 - `columns.visible` - Shows or hides the column.
 - `columns.allowSorting` - Enables or disables sorting on the column.
 - `columns.allowFiltering` - Enables or disables filtering on the column.
+
+## Stacked Headers
+
+A stacked header groups related columns under one parent header. Nest `<e-columns>` inside a parent `<e-column>`. The parent needs only `headerText` and `textAlign`. It has no `field`.
+
+```html
+<e-columns>
+  <e-column headerText="Task Information" textAlign="Center">
+    <e-columns>
+      <e-column field="TaskName" headerText="Task Name" width="200"></e-column>
+      <e-column field="Progress" headerText="Progress" width="120"></e-column>
+    </e-columns>
+  </e-column>
+</e-columns>
+```
+
+- Child columns keep their own settings: `field`, `width`, `type`, `format`, `allowSorting`, `allowFiltering`, `allowEditing`, `allowResizing`, `allowReordering`, `visible`.
+- Multi-level nesting is supported. Put another `<e-columns>` inside a child parent.
+- A change to one child column affects only that column.
+- Stacked headers work on touch devices. Scrolling, resizing and the column menu all work.
+- No service injection is required.
+
+---
+
+## Aggregate Columns
+
+Aggregate columns show totals, averages and other summary values in the footer. They also show them in parent summary rows. Inject `AggregateService` and define the `aggregates` collection.
+
+| Property | Type | Description |
+|---|---|---|
+| `showChildSummary` | `boolean` | Default `true`. Shows values in the footer and in parent summary rows. Set to `false` to show values only in the footer. |
+| `columns` | `object[]` | Aggregate definitions for this group. |
+| `columns.type` | `string` | `'Sum'`, `'Average'`, `'Min'`, `'Max'`, `'Count'` or `'Custom'`. |
+| `columns.field` | `string` | Data field to aggregate. |
+| `columns.columnName` | `string` | Column the result belongs to. |
+| `columns.format` | `string` | Number format, for example `'C0'`. |
+| `columns.footerTemplate` | `string` | Footer text. The docs show `'Phase Cost: ${Sum}'`, where `${Sum}` is replaced by the result. |
+| `columns.customAggregate` | `function` | Used with `type: 'Custom'`. Receives the child records and returns the value. |
+| `columns.displayColumn` | `string` | Column that shows the aggregate result. |
+
+```ts
+import { Component } from '@angular/core';
+import { GanttModule, AggregateService, EditService, ToolbarService } from '@syncfusion/ej2-angular-gantt';
+
+@Component({
+  imports: [GanttModule],
+  standalone: true,
+  providers: [AggregateService, EditService, ToolbarService],
+  selector: 'app-root',
+  template: `<ejs-gantt height="450px" [dataSource]="data" [taskFields]="taskFields" [columns]="columns" [aggregates]="aggregates"></ejs-gantt>`
+})
+export class AppComponent {
+  public data: object[] = [];
+  public taskFields: object = { id: 'TaskID', name: 'TaskName', startDate: 'StartDate', duration: 'Duration', parentID: 'ParentID' };
+  public columns: object[] = [
+    { field: 'TaskName', headerText: 'Task Name', width: 200 },
+    { field: 'Cost', headerText: 'Cost', width: 120 }
+  ];
+  public aggregates: object[] = [{
+    showChildSummary: true,
+    columns: [{ type: 'Sum', field: 'Cost', columnName: 'Cost', format: 'C0', footerTemplate: 'Phase Cost: ${Sum}' }]
+  }];
+}
+```
+
+Notes:
+
+- Aggregate values appear in the footer and in parent rows by default.
+- The docs do not list limitations for aggregate columns. Test custom aggregates with your own data before you rely on them.
+- With a `Custom` aggregate, define the function as an arrow function or bind it. A plain method does not keep `this`.
+
+---
 
 ## Column Reordering
 

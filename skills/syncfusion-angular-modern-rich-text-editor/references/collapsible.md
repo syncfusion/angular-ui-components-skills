@@ -5,6 +5,7 @@
 - [Available types](#available-types)
 - [Configuring collapsible headings](#configuring-collapsible-headings)
 - [Commands support](#commands-support)
+- [Indentation shortcuts](#indentation-shortcuts)
 - [API Reference](#api-reference)
   - [CollapsibleCommandBuilder](#collapsiblecommandbuilder)
 
@@ -12,7 +13,7 @@
 
 ## Overview
 
-Collapsible sections wrap a block of text in an expandable container that the user can expand or collapse. The Modern Rich Text Editor ships five collapsible variants — `Collapsible Paragraph` and `Collapsible Heading 1` through `Collapsible Heading 4`. Collapsible sections are reached **only** through the slash-command popup; there is no dedicated public toolbar item for them.
+Collapsible sections wrap a block of text in an expandable container that the user can expand or collapse. The Modern Rich Text Editor ships five collapsible variants — `Collapsible Paragraph` and `Collapsible Heading 1` through `Collapsible Heading 4`. Collapsible sections are reached through the slash-command popup, or through the `Collapsible` dropdown toolbar item (`collapsibleExtension`, part of `standardExtension`), which lists the same five entries.
 
 ## Available types
 
@@ -28,23 +29,22 @@ All five entries funnel through the `collapsible` command with a `ToggleCollapsi
 
 ## Configuring collapsible headings
 
-Enable `slashCommandSettings` and list the five collapsible entries in `slashCommandSettings.items` to expose them through the popup. Each entry is a string identifier from `SlashCommandItems`.
+Configure `slashCommandSettings` and list the five collapsible entries in `slashCommandSettings.items` to expose them through the popup. Each entry is a string identifier from `SlashCommandItems`.
 
 ```ts
 import { Component } from '@angular/core';
-import { RichTextEditorUIModule, SlashCommandService } from '@syncfusion/ej2-angular-richtexteditor-ui';
+import { RichTextEditorUIModule, SlashCommandSettingsModel, standardExtension } from '@syncfusion/ej2-angular-richtexteditor-ui';
 
 @Component({
     imports: [RichTextEditorUIModule],
     standalone: true,
     selector: 'app-root',
-    providers: [SlashCommandService],
     templateUrl: './app.component.html'
 })
 export class App {
+    public extensions: Object[] = [standardExtension];
     public placeholder: string = 'Type / for collapsible sections...';
-    public slashCommandSettings: object = {
-        enable: true,
+    public slashCommandSettings: SlashCommandSettingsModel = {
         items: [
             'Collapsible Paragraph',
             'Collapsible Heading 1',
@@ -58,6 +58,7 @@ export class App {
 
 ```html
 <ejs-richtexteditor-ui
+    [extensions]="extensions"
     [placeholder]="placeholder"
     [slashCommandSettings]="slashCommandSettings">
 </ejs-richtexteditor-ui>
@@ -73,8 +74,7 @@ The `collapsible` command accepts a `ToggleCollapsiblePayload` (`{ triggerType: 
 | `Collapsible Heading 1` | `collapsible` | `{ triggerType: 'heading', level: 1 }` |
 | `Collapsible Heading 2` | `collapsible` | `{ triggerType: 'heading', level: 2 }` |
 | `Collapsible Heading 3` | `collapsible` | `{ triggerType: 'heading', level: 3 }` |
-| `Collapsible Heading 4` | `collapsible` | `{ triggerType: 'heading', level: 4 }` |
----
+| `Collapsible Heading 4` | `collapsible` XX
 
 ## API Reference
 

@@ -310,7 +310,7 @@ export class AppComponent { }
 
 ### AI Assistant Avatar
 
-The `responseIconCss` property allows customization of the AI assistant avatar appearing alongside responses. By default, `e-assistview-icon` is used.
+The `assistantIcon` property sets the AI assistant icon shown alongside responses. It accepts an image URL (`http(s)`, `data:image/`, `blob:` or a path such as `./logo.svg`) or icon CSS classes such as `e-icons e-bullet-4`. When it is empty, the default icon is shown. The `showResponseAvatar` property controls whether the assistant avatar is shown next to responses at all.
 
 ```typescript
 @Component({
@@ -320,11 +320,13 @@ The `responseIconCss` property allows customization of the AI assistant avatar a
   template: `
     <div ejs-aiassistview 
       id='aiAssistView'
-      [responseIconCss]="'e-icon-robot'">
+      [assistantIcon]="assistantIcon">
     </div>
   `
 })
-export class AppComponent { }
+export class AppComponent {
+  public assistantIcon: string = 'e-icons e-bullet-4';
+}
 ```
 
 ### Custom CSS Class Example
@@ -335,7 +337,7 @@ template: `
   <div ejs-aiassistview 
     id='aiAssistView'
     [promptIconCss]="'custom-user-icon'"
-    [responseIconCss]="'custom-assistant-icon'">
+    [assistantIcon]="'custom-assistant-icon'">
   </div>
 `
 
@@ -881,6 +883,16 @@ export class AppComponent {
 
 ---
 
+### Saving Conversations
+
+Conversations are kept with the `conversationStorage` property: `Memory`, `LocalStorage` or `Auto` (the default). `LocalStorage` keeps them in the browser, and `Memory` clears them on reload. See [Conversation History](conversation-history.md) for the values and for `persistenceAdapter`.
+
+```html
+<ejs-aiassistview id="aiAssistView" conversationStorage="LocalStorage"></ejs-aiassistview>
+```
+
+---
+
 ## Globalization and Localization
 
 ### Locale Configuration
@@ -1168,7 +1180,7 @@ import { L10n } from '@syncfusion/ej2-base';
   template: `
     <div class="config-panel">
       <button (click)="toggleRtl()">Toggle RTL</button>
-      <button (click)="togglePersistence()">Toggle Persistence</button>
+      <button (click)="toggleStorage()">Toggle Storage</button>
       <button (click)="toggleHeader()">Toggle Header</button>
     </div>
     
@@ -1179,7 +1191,7 @@ import { L10n } from '@syncfusion/ej2-base';
       [width]="'100%'"
       [locale]="currentLocale"
       [enableRtl]="isRtlEnabled"
-      [enablePersistence]="isPersistenceEnabled"
+      [conversationStorage]="conversationStorage"
       [showHeader]="isHeaderVisible"
       [cssClass]="'custom-ai-theme'"
       [htmlAttributes]="customAttrs"
@@ -1209,7 +1221,7 @@ export class AppComponent {
 
   currentLocale = 'en-US';
   isRtlEnabled = false;
-  isPersistenceEnabled = true;
+  conversationStorage = 'LocalStorage';
   isHeaderVisible = true;
 
   customAttrs = {
@@ -1222,8 +1234,8 @@ export class AppComponent {
     this.currentLocale = this.isRtlEnabled ? 'ar-SA' : 'en-US';
   }
 
-  togglePersistence() {
-    this.isPersistenceEnabled = !this.isPersistenceEnabled;
+  toggleStorage() {
+    this.conversationStorage = this.conversationStorage === 'LocalStorage' ? 'Memory' : 'LocalStorage';
   }
 
   toggleHeader() {

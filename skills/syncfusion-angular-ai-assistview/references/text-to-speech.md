@@ -53,7 +53,6 @@ import {
         [textToSpeechSettings]="textToSpeechSettings"
         [bannerTemplate]="bannerTemplate"
         (promptRequest)="onPromptRequest($event)"
-        (toolbarItemClicked)="onToolbarItemClicked($event)"
       >
         <ng-template #bannerTemplate>
           <div class="banner-content">

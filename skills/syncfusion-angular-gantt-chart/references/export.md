@@ -12,6 +12,7 @@
 - [Single-page PDF export](#single-page-pdf-export)
 - [Export blob object](#export-blob-object)
 - [Multiple Gantt export to one PDF](#multiple-gantt-export-to-one-pdf)
+- [ICS export (iCalendar)](#ics-export-icalendar)
 - [Export events](#export-events)
 
 ---
@@ -321,6 +322,80 @@ export class AppComponent {
   }
 }
 ```
+
+---
+
+## ICS export (iCalendar)
+
+ICS export writes tasks to an iCalendar (`.ics`) file. Outlook, Google Calendar and Apple Calendar can import the file.
+
+### Setup
+
+Inject `ToolbarService` and `IcsExportService`, set `allowIcsExport: true`, and add `'IcsExport'` to the toolbar. Call `icsExport()` from the `toolbarClick` event. The toolbar item id is `'{ganttId}_icsexport'`.
+
+```ts
+import { Component, ViewChild } from '@angular/core';
+import { GanttComponent, GanttModule, ToolbarService, IcsExportService } from '@syncfusion/ej2-angular-gantt';
+import { ClickEventArgs } from '@syncfusion/ej2-navigations';
+
+@Component({
+  imports: [GanttModule],
+  providers: [ToolbarService, IcsExportService],
+  standalone: true,
+  selector: 'app-root',
+  template: `
+    <ejs-gantt #gantt id="Gantt" [dataSource]="data" [taskFields]="taskFields"
+      [projectStartDate]="projectStartDate" [projectEndDate]="projectEndDate" height="450px"
+      [allowIcsExport]="true" [toolbar]="toolbar" (toolbarClick)="toolbarClick($event)"></ejs-gantt>
+  `
+})
+export class AppComponent {
+  @ViewChild('gantt', { static: true }) public gantt!: GanttComponent;
+  public data: object[] = [
+    { TaskID: 1, TaskName: 'Project planning' },
+    { TaskID: 2, TaskName: 'Requirements', StartDate: new Date('2026-04-05'), Duration: 3, ParentID: 1 },
+    { TaskID: 3, TaskName: 'Design review', StartDate: new Date('2026-04-09'), Duration: 0, IsMilestone: true, ParentID: 1 }
+  ];
+  public projectStartDate = new Date('2026-04-05');
+  public projectEndDate = new Date('2026-04-30');
+  public toolbar = ['IcsExport'];
+  public taskFields = { id: 'TaskID', name: 'TaskName', startDate: 'StartDate', duration: 'Duration', parentID: 'ParentID', milestone: 'IsMilestone' };
+
+  public toolbarClick(args: ClickEventArgs): void {
+    if (args.item.id === 'Gantt_icsexport') {
+      this.gantt.icsExport();
+    }
+  }
+}
+```
+
+### icsExport options
+
+Pass an options object to `icsExport()` to change the output.
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `fileName` | `string` | — | Name of the exported `.ics` file. |
+| `includeSummaryTasks` | `boolean` | `false` | Includes parent (summary) tasks. |
+| `includeMilestones` | `boolean` | `false` | Includes milestone tasks. |
+| `includeUnscheduledTasks` | `boolean` | `false` | Includes tasks without a complete start date, end date or duration. |
+| `timezone` | `string` | — | Source time zone used when task dates are written to the file. |
+
+```ts
+this.gantt.icsExport({
+  fileName: 'project-schedule.ics',
+  includeSummaryTasks: true,
+  includeMilestones: true,
+  includeUnscheduledTasks: false
+});
+```
+
+Summary tasks, milestones and unscheduled tasks are all excluded by default. Turn each one on only when the receiving calendar needs it.
+
+### Limitations and notes
+
+- The docs describe the export through the toolbar item and `icsExport()`. They do not describe a blob or stream output.
+- Milestones are zero-duration tasks. Set `IsMilestone` (mapped through `taskFields.milestone`) to mark them.
 
 ---
 
