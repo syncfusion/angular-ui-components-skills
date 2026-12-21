@@ -3,7 +3,7 @@ name: syncfusion-angular-workflow-designer
 description: "Build, run, and customize visual workflows in Angular using the Syncfusion Workflow Designer (ejs-workflowdesigner, WorkflowDesignerModule). Trigger for requests involving Angular setup, loading workflow JSON, steps and custom steps, connections and ports, validation, in-browser execution and execution events, host integration (notify, custom steps, request interception), step templates, appearance defaults, localization, and accessibility."
 metadata:
   author: "Syncfusion Inc"
-  version: "34.1.29"
+  version: "36.1.28"
   category: "Data Visualization"
 ---
 

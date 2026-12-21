@@ -4,7 +4,7 @@ description: Create resizable, multi-pane layouts with Syncfusion Angular Splitt
 
 metadata:
   author: "Syncfusion Inc"
-  version: "34.1.29"
+  version: "36.1.28"
   category: "Layout Components"
 ---
 

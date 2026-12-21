@@ -6,7 +6,7 @@ description: |
   data binding, remote data, animations, and advanced patterns like wizards, nested tabs, and collapsible tabs.
 metadata:
   author: "Syncfusion Inc"
-  version: "34.1.29"
+  version: "36.1.28"
   category: "Navigation Components"
 ---
 

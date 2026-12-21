@@ -3,7 +3,7 @@ name: syncfusion-angular-emoji-picker
 description: "Implements the Syncfusion Angular Emoji Picker (ejs-emojipicker) from @syncfusion/ej2-angular-emoji-picker using EmojiPickerModule. Use this skill for the emoji palette button and popup, built-in and custom emoji items and categories, search, recently used emojis and persistence, popup size and custom triggers, inserting the selected emoji into a text area, item templates, localization and right-to-left layout, the icon and CSS classes, events (created, beforeOpen, open, beforeClose, close, select, search, destroyed), and methods (show, hide, toggle, isOpen, focusIn, recordRecent, destroy) in Angular applications."
 metadata:
   author: "Syncfusion Inc"
-  version: "34.1.29"
+  version: "36.1.28"
   category: "Inputs"
 ---
 

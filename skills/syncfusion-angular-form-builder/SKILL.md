@@ -3,7 +3,7 @@ name: syncfusion-angular-form-builder
 description: Comprehensive guide to implementing, configuring, and customizing Syncfusion Angular Form Builder forms. Use when creating an Angular form designer, loading an initial schema, configuring Form Builder properties, choosing toolbox fields, defining templates, editing field properties inline, using AI-assisted authoring or wizard paging, handling drag and property-change events, previewing JSON, importing or exporting complete schemas, or preparing a schema for Form Renderer. Read the schema references for matrix and dynamic panel components, validation, conditions, expressions, dependent dropdowns, dynamic ranges, remote data, and Data Grid fields.
 metadata:
   author: "Syncfusion Inc"
-  version: "34.1.29"
+  version: "36.1.28"
 ---
 
 # Syncfusion Angular Form Builder

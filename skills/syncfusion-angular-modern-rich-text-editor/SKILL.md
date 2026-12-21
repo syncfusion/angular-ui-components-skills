@@ -3,7 +3,7 @@ name: syncfusion-angular-modern-rich-text-editor
 description: "Implements the Syncfusion Angular Modern Rich Text Editor (ejs-richtexteditor-ui) from @syncfusion/ej2-angular-richtexteditor-ui using RichTextEditorUIModule and the extensions input (basicExtension, standardExtension, optional and custom extensions). Use this skill for toolbar configuration, inline/block formatting, fonts and colors, format painter, indent/outdent, slash-command menu, emoji and mentions, quick toolbar (text/image/link/table), hyperlinks, images, video and audio with remote upload, lists (numbered/bulleted/checklist), tables, callouts, code blocks, collapsible sections, find and replace, print, source code view, import and export, word count, full screen, resize, AI Assist, comments, track changes, version history, real-time collaboration, keyboard shortcuts, localization, events (change, created, destroyed, focus, blur, beforeCommandExecute, commandExecuted, beforeKeyAction, selectionChanged, itemClicked, updatedToolbarStatus, fileUpload*), and the fluent commands() programmatic API in Angular applications."
 metadata:
   author: "Syncfusion Inc"
-  version: "34.1.29"
+  version: "36.1.28"
   category: "File Viewers & Editors"
 ---
 
