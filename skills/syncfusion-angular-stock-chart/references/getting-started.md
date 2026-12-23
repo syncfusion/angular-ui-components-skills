@@ -7,7 +7,8 @@ Learn how to install, set up, and create your first stock chart in an Angular ap
 - [Installation](#installation)
   - [Step 1 Install the Syncfusion Charts Package](#step-1-install-the-syncfusion-charts-package)
   - [Alternative Manual NPM Installation](#alternative-manual-npm-installation)
-  - [Step 2 Check Angular Version Compatibility](#step-2-check-angular-version-compatibility)
+  - [Step 2 Add Theme References](#step-2-add-theme-references)
+  - [Step 3 Check Angular Version Compatibility](#step-3-check-angular-version-compatibility)
 - [Basic Implementation](#basic-implementation)
   - [Minimal Stock Chart](#minimal-stock-chart)
 - [Data Binding](#data-binding)
@@ -84,7 +85,27 @@ npm install @syncfusion/ej2-angular-charts
 npm install @syncfusion/ej2-base @syncfusion/ej2-calendars @syncfusion/ej2-dropdowns
 ```
 
-### Step 2 Check Angular Version Compatibility
+### Step 2 Add Theme References
+
+Syncfusion&reg; Angular Stock Chart component themes can be applied using CSS or SASS from npm theme packages. Themes can also be applied using CDN, CRG, or Theme Studio. For more information, refer to the Themes documentation.
+
+This example uses the Material 3 theme for the Stock Chart component.
+
+Install the theme package:
+
+```bash
+npm install @syncfusion/ej2-material3-theme
+```
+
+Reference the theme CSS in `src/styles.css`:
+
+```css
+@import "@syncfusion/ej2-material3-theme/styles/stock-chart/index.css";
+```
+
+> **Note:** If you are using a different Syncfusion theme package, replace the Material 3 stylesheet path with the corresponding theme stylesheet.
+
+### Step 3 Check Angular Version Compatibility
 
 Stock Chart requires:
 

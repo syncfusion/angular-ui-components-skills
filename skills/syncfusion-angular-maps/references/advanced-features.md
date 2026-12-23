@@ -361,6 +361,74 @@ export class AppComponent {
 }
 ```
 
+### Shape Selected Coordinates
+
+The `shapeSelected` event arguments include `x` and `y`. They hold the viewport coordinates (`clientX` and `clientY`) of the interaction that selected the shape. Use them to place a popup, context menu or annotation at the selected shape.
+
+Read the coordinates only after checking that they exist. Set the popup position with `px` units and `position: fixed`, so the popup uses the same coordinate space as `x` and `y`.
+
+```typescript
+import { Component, ElementRef, ViewChild } from '@angular/core';
+import { IShapeSelectedEventArgs, MapsModule } from '@syncfusion/ej2-angular-maps';
+
+@Component({
+  selector: 'app-root',
+  imports: [MapsModule],
+  standalone: true,
+  template: `
+    <ejs-maps (shapeSelected)="onShapeSelected($event)">
+      <e-layers>
+        <e-layer [shapeData]="worldMap" [selectionSettings]="selectionSettings"></e-layer>
+      </e-layers>
+    </ejs-maps>
+    <div #shapePopup class="shape-popup"></div>
+  `,
+  styles: [`
+    .shape-popup {
+      position: fixed;
+      display: none;
+      z-index: 1000;
+      padding: 10px 14px;
+      background-color: #ffffff;
+      color: #1e293b;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2);
+      pointer-events: none;
+    }
+  `]
+})
+export class AppComponent {
+  @ViewChild('shapePopup') shapePopup!: ElementRef<HTMLElement>;
+
+  public worldMap: object = { dataOptions: { type: 'GET', url: 'https://cdn.syncfusion.com/maps/map-data/world-map.json' } };
+  public selectionSettings: object = {
+    enable: true,
+    fill: 'green',
+    border: { color: 'white', width: 2 }
+  };
+
+  public onShapeSelected(args: IShapeSelectedEventArgs): void {
+    const popup: HTMLElement = this.shapePopup.nativeElement;
+
+    if (args.x === undefined || args.y === undefined) {
+      popup.style.display = 'none';
+      return;
+    }
+
+    // textContent keeps shape names from being read as HTML.
+    popup.textContent = 'X: ' + args.x + ', Y: ' + args.y;
+    popup.style.left = args.x + 'px';
+    popup.style.top = args.y + 'px';
+    popup.style.display = 'block';
+  }
+}
+```
+
+The popup has `pointer-events: none`, so it does not block the map. Remove that rule if the popup needs buttons or other controls.
+
+Set `textContent` instead of `innerHTML` for popup text. Shape and GeoJSON property values come from data, so they must not be inserted as HTML.
+
 ### Zoom Events
 
 ```typescript

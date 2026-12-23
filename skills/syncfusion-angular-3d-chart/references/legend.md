@@ -400,7 +400,7 @@ Show both legend and data labels for clarity:
           yName="y" 
           name="Series" 
           type="Column"
-          [marker]="marker">
+          [dataLabel]="dataLabel">
         </e-chart3d-series>
       </e-chart3d-series-collection>
     </ejs-chart3d>
@@ -413,6 +413,6 @@ export class CombinedLegendComponent {
   data = [{ x: 'A', y: 40 }];
 
   legend = { visible: true };
-  marker = { dataLabel: { visible: true } };
+  dataLabel = { visible: true };
 }
 ```

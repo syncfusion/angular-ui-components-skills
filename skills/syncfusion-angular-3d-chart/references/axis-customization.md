@@ -142,6 +142,21 @@ export class NumericAxisComponent {
 }
 ```
 
+### Decimal Intervals and Labels (`allowDecimals`)
+
+Use `allowDecimals` (`boolean`, default `true`) on numeric (`Double`) axes to control whether decimal intervals and labels appear:
+
+- `true` (default): Allows decimal intervals and labels when required.
+- `false`: Displays only whole-number intervals and labels.
+
+```typescript
+yAxis = {
+  valueType: 'Double',
+  allowDecimals: false,
+  title: 'Revenue ($)'
+};
+```
+
 ### Numeric Axis with Fixed Range
 
 ```typescript

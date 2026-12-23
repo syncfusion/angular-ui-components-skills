@@ -338,6 +338,7 @@ visibility: 'hidden'  // ← Might be hiding the series
 <!-- Template must include component -->
 <ejs-smithchart></ejs-smithchart>
 ```
+
 ### Chart Partially Visible
 
 **Problem:** Only part of chart renders or cuts off

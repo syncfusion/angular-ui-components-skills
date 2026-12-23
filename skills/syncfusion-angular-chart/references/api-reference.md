@@ -582,6 +582,7 @@ Developers often don't know:
 | EmptyPointSettingsModel | Empty point configuration | [emptyPointSettingsModel](https://ej2.syncfusion.com/angular/documentation/api/chart/emptyPointSettingsModel) |
 | EmptyPointSettings | Empty point settings class | [emptyPointSettings](https://ej2.syncfusion.com/angular/documentation/api/chart/emptyPointSettings) |
 | EmptyPointMode | Empty point modes (Gap, Zero, Average, Drop) | [emptyPointMode](https://ej2.syncfusion.com/angular/documentation/api/chart/emptyPointMode) |
+| EmptyXValueMode | Null-x handling on Category axis: `xValueMode` (default `'Gap'`; `'Gap'`, `'Drop'`, `'Show'`) with `xValueText: string` (default `''`, used with `'Show'`). EJ2 36.1.1; see [empty-points.md](empty-points.md) | [emptyPointSettingsModel](https://ej2.syncfusion.com/angular/documentation/api/chart/emptyPointSettingsModel/) |
 | ErrorBarSettingsModel | Error bar configuration | [errorBarSettingsModel](https://ej2.syncfusion.com/angular/documentation/api/chart/errorBarSettingsModel) |
 | ErrorBarSettings | Error bar settings class | [errorBarSettings](https://ej2.syncfusion.com/angular/documentation/api/chart/errorBarSettings) |
 | ErrorBarType | Error bar types (Fixed, Percentage, StandardDeviation, StandardError, Custom) | [errorBarType](https://ej2.syncfusion.com/angular/documentation/api/chart/errorBarType) |

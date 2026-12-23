@@ -141,6 +141,22 @@ Common date format patterns:
 
 Numeric axis is used for browsing numeric ranges without time considerations.
 
+### Decimal Intervals and Labels (`allowDecimals`)
+
+Use `allowDecimals` (`boolean`, default `true`) when `valueType` is `'Double'` to control whether decimal intervals and labels appear:
+
+- `true` (default): Allows decimal intervals and labels when required.
+- `false`: Displays only whole-number intervals and labels.
+
+```html
+<ejs-rangenavigator id="rn-decimals" valueType="Double" [allowDecimals]="false">
+  <e-rangenavigator-series-collection>
+    <e-rangenavigator-series [dataSource]="numericData" xName="index" yName="value" type="Area">
+    </e-rangenavigator-series>
+  </e-rangenavigator-series-collection>
+</ejs-rangenavigator>
+```
+
 ### Basic Numeric Axis
 
 ```typescript

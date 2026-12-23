@@ -689,6 +689,8 @@ export class AppComponent implements OnInit {
 }
 ```
 
+> `emptyPointSettings` also supports `xValueMode` (`'Gap'` default, `'Drop'`, `'Show'`) and `xValueText` (`string`, default `''`) for null x-values on a Category axis. See [empty-points.md](empty-points.md).
+
 **Dynamic Marker Shapes:**
 ```typescript
 import { ChartModule } from '@syncfusion/ej2-angular-charts'

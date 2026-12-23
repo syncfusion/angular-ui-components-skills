@@ -1910,7 +1910,7 @@ Refer to the data-binding reference for optimization techniques.
 | Markers | [MarkerSettingsModel](https://ej2.syncfusion.com/angular/documentation/api/chart/markerSettingsModel) |
 | Data Labels | [DataLabelSettingsModel](https://ej2.syncfusion.com/angular/documentation/api/chart/dataLabelSettingsModel) |
 | Point Colors | [RangeColorSettingModel](https://ej2.syncfusion.com/angular/documentation/api/chart/rangeColorSettingModel) |
-| Empty Points | [EmptyPointSettingsModel](https://ej2.syncfusion.com/angular/documentation/api/chart/emptyPointSettingsModel) |
+| Empty Points (`mode`, `xValueMode`, `xValueText`, `fill`, `border`; see [empty-points.md](empty-points.md)) | [EmptyPointSettingsModel](https://ej2.syncfusion.com/angular/documentation/api/chart/emptyPointSettingsModel) |
 
 ### Enumerations
 

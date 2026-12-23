@@ -55,6 +55,7 @@ The Accumulation Chart supports multiple series types within a single component:
 - Data label positioning (inside, outside, auto)
 - Label formatting and custom templates
 - Label visibility and intersection handling
+- Smart placement of outside labels on Pie/doughnut (EJ2 36.1.1): labels avoid the title and legend, may be hidden or trimmed when there is no room, and how to tune it
 - Legend placement and customization
 - Legend click events and interactions
 

@@ -327,12 +327,15 @@ export class EmptyPointComponent {
       </label>
       
       <ejs-accumulationchart id="container">
-        <e-accumulation-series
-          [dataSource]="filteredData"
-          xName="x"
-          yName="y"
-          type="Doughnut">
-        </e-accumulation-series>
+        <e-accumulation-series-collection>
+          <e-accumulation-series
+            [dataSource]="filteredData"
+            xName="x"
+            yName="y"
+            type="Pie"
+            innerRadius="40%">
+          </e-accumulation-series>
+        </e-accumulation-series-collection>
       </ejs-accumulationchart>
     </div>
   `

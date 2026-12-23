@@ -11,6 +11,7 @@
   - [Position Options](#position-options)
   - [Example Top-Positioned Labels](#example-top-positioned-labels)
   - [Example Auto-Positioned Labels](#example-auto-positioned-labels)
+- [Handling Overlapping Data Labels](#handling-overlapping-data-labels)
 - [Label Formatting](#label-formatting)
   - [Format Numeric Values](#format-numeric-values)
   - [Decimal Places](#decimal-places)
@@ -62,7 +63,7 @@ import { Chart3DAllModule } from '@syncfusion/ej2-angular-charts';
           xName="month" 
           yName="sales" 
           type="Column"
-          [marker]="marker">
+          [dataLabel]="dataLabel">
         </e-chart3d-series>
       </e-chart3d-series-collection>
     </ejs-chart3d>
@@ -75,8 +76,8 @@ export class DataLabelsComponent {
     { month: 'Mar', sales: 45 }
   ];
 
-  marker = {
-    dataLabel: { visible: true }
+  dataLabel = {
+    visible: true
   };
 
   primaryXAxis = {
@@ -88,12 +89,10 @@ export class DataLabelsComponent {
 ### Data Label Configuration
 
 ```typescript
-marker = {
-  dataLabel: {
+dataLabel = {
     visible: true,
     position: 'Top',      // Position
     font: { size: '14px' } // Font size
-  }
 };
 ```
 
@@ -103,34 +102,149 @@ marker = {
 
 Available positions for data labels:
 
-- **`'Top'`**: Above the point
-- **`'Bottom'`**: Below the point
-- **`'Left'`**: Left of the point
-- **`'Right'`**: Right of the point
-- **`'Middle'`**: Center of the point
-- **`'Auto'`**: Automatically chosen
+- `Top`: Positions the label at the top of the data point.
+- `Middle`: Positions the label at the center of the data point.
+- `Bottom`: Positions the label at the bottom of the data point.
 
 ### Example: Top-Positioned Labels
 
 ```typescript
-marker = {
-  dataLabel: {
+dataLabel = {
     visible: true,
     position: 'Top'
-  }
 };
 ```
 
 ### Example: Auto-Positioned Labels
 
 ```typescript
-marker = {
-  dataLabel: {
+dataLabel = {
     visible: true,
     position: 'Auto'  // Optimally placed to avoid overlap
+};
+```
+
+## Handling Overlapping Data Labels
+
+Use the `labelIntersectAction` property to specify how overlapping data labels are handled.
+
+The following options are available:
+
+- `None`: Displays all data labels without adjusting their positions, even when they overlap.
+- `RelocateVertically`: Relocates overlapping data labels vertically.
+- `RelocateHorizontally`: Relocates overlapping data labels horizontally.
+
+The `RelocateVertically` and `RelocateHorizontally` options enable the Smart Data Label feature and are supported only for the `StackingColumn` and `StackingBar` series. They improve readability by relocating overlapping data labels and connecting them to their corresponding data points using connector lines.
+
+Use the `smartLabelSettings` property to customize the appearance and position of relocated data labels. The following settings are available:
+
+- `background`: Specifies the background color of the relocated data label.
+- `pointerShape`: Specifies the shape of the pointer connecting the relocated label to its data point.
+- `border`: Customizes the color, width, and dash array of the relocated data label border.
+- `connectorLineStyle`: Customizes the color and width of the connector line.
+- `offset`: Specifies the distance by which the data label is relocated. This property is applicable only when `labelIntersectAction` is set to `RelocateVertically`.
+
+To relocate overlapping data labels vertically, set `labelIntersectAction` to `RelocateVertically`:
+
+```typescript
+dataLabel = {
+  visible: true,
+  position: 'Middle',
+  labelIntersectAction: 'RelocateVertically',
+  smartLabelSettings: {
+    background: '#ffffff',
+    pointerShape: 'Arrow',
+    border: {
+      color: '#808080',
+      width: 1,
+      dashArray: '2,2'
+    },
+    connectorLineStyle: {
+      color: '#808080',
+      width: 1
+    },
+    offset: 10
   }
 };
 ```
+
+To relocate overlapping data labels horizontally, set `labelIntersectAction` to `RelocateHorizontally`:
+
+```typescript
+dataLabel = {
+  visible: true,
+  position: 'Middle',
+  labelIntersectAction: 'RelocateHorizontally',
+  smartLabelSettings: {
+    background: '#ffffff',
+    pointerShape: 'Arrow',
+    border: {
+      color: '#808080',
+      width: 1,
+      dashArray: '2,2'
+    },
+    connectorLineStyle: {
+      color: '#808080',
+      width: 1
+    }
+  }
+};
+```
+
+The following example demonstrates how to relocate overlapping data labels vertically in a stacking column chart:
+
+```typescript
+import { Component } from '@angular/core';
+import { Chart3DAllModule } from '@syncfusion/ej2-angular-charts';
+
+@Component({
+  selector: 'app-container',
+  standalone: true,
+  imports: [Chart3DAllModule],
+  template: `
+    <ejs-chart3d id="container" height="260px" [primaryXAxis]="primaryXAxis" [primaryYAxis]="primaryYAxis" [enableRotation]="enableRotation" [rotation]="rotation" [tilt]="tilt" [depth]="depth" title="Quarterly Sales">
+      <e-chart3d-series-collection>
+        <e-chart3d-series [dataSource]="chartData" type="StackingColumn" xName="quarter" yName="productA" name="Product A" [dataLabel]="dataLabel"></e-chart3d-series>
+        <e-chart3d-series [dataSource]="chartData" type="StackingColumn" xName="quarter" yName="productB" name="Product B" [dataLabel]="dataLabel"></e-chart3d-series>
+        <e-chart3d-series [dataSource]="chartData" type="StackingColumn" xName="quarter" yName="productC" name="Product C" [dataLabel]="dataLabel"></e-chart3d-series>
+        <e-chart3d-series [dataSource]="chartData" type="StackingColumn" xName="quarter" yName="productD" name="Product D" [dataLabel]="dataLabel"></e-chart3d-series>
+        <e-chart3d-series [dataSource]="chartData" type="StackingColumn" xName="quarter" yName="productE" name="Product E" [dataLabel]="dataLabel"></e-chart3d-series>
+        <e-chart3d-series [dataSource]="chartData" type="StackingColumn" xName="quarter" yName="productF" name="Product F" [dataLabel]="dataLabel"></e-chart3d-series>
+      </e-chart3d-series-collection>
+    </ejs-chart3d>
+  `
+})
+export class AppComponent {
+  public chartData: Object[] = [
+    { quarter: 'Q1', productA: 1.1, productB: 1.2, productC: 1.1, productD: 1.2, productE: 1.1, productF: 1.2 },
+    { quarter: 'Q2', productA: 1.2, productB: 1.1, productC: 1.2, productD: 1.1, productE: 1.2, productF: 1.1 },
+    { quarter: 'Q3', productA: 1.1, productB: 1.1, productC: 1.2, productD: 1.2, productE: 1.1, productF: 1.2 },
+    { quarter: 'Q4', productA: 1.2, productB: 1.2, productC: 1.1, productD: 1.1, productE: 1.2, productF: 1.1 }
+  ];
+  public primaryXAxis: Object = { valueType: 'Category', title: 'Quarter' };
+  public primaryYAxis: Object = { title: 'Sales', minimum: 0, maximum: 8, interval: 1 };
+  public dataLabel: Object = {
+    visible: true,
+    position: 'Middle',
+    format: 'Value: {value}',
+    font: { size: '14px' },
+    labelIntersectAction: 'RelocateVertically',
+    smartLabelSettings: {
+      background: '#ffffff',
+      pointerShape: 'Arrow',
+      border: { color: '#808080', width: 1, dashArray: '2,2' },
+      connectorLineStyle: { color: '#808080', width: 1, dashArray: '2,2' },
+      offset: 10
+    }
+  };
+  public enableRotation: boolean = true;
+  public rotation: number = 7;
+  public tilt: number = 10;
+  public depth: number = 100;
+}
+```
+
+> **Note:** Smart data labels are supported only for the `StackingColumn` and `StackingBar` series. The `offset` property is applicable only when `labelIntersectAction` is set to `RelocateVertically`.
 
 ## Label Formatting
 
@@ -146,7 +260,7 @@ marker = {
           xName="x" 
           yName="y" 
           type="Column"
-          [marker]="marker">
+          [dataLabel]="dataLabel">
         </e-chart3d-series>
       </e-chart3d-series-collection>
     </ejs-chart3d>
@@ -162,8 +276,7 @@ export class FormattedLabelsComponent {
     valueType: 'Category'
   }
 
-  marker = {
-    dataLabel: {
+  dataLabel = {
       visible: true,
       format: '${value}',  // Currency
       // OR
@@ -171,18 +284,15 @@ export class FormattedLabelsComponent {
       // OR
       format: '{value}K'   // Thousands
     }
-  };
 }
 ```
 
 ### Decimal Places
 
 ```typescript
-marker = {
-  dataLabel: {
+dataLabel = {
     visible: true,
     format: '{value:N2}'  // 2 decimal places
-  }
 };
 ```
 
@@ -202,7 +312,7 @@ Create custom label appearance:
           xName="x" 
           yName="y" 
           type="Column"
-          [marker]="marker">
+          [dataLabel]="dataLabel">
         </e-chart3d-series>
       </e-chart3d-series-collection>
     </ejs-chart3d>
@@ -218,12 +328,10 @@ export class TemplateLabelsComponent {
     valueType: 'Category'
   }
 
-  marker = {
-    dataLabel: {
+  dataLabel = {
       visible: true,
       template: '<div><b>${x}</b>: ${y}</div>'
     }
-  };
 }
 ```
 
@@ -232,13 +340,11 @@ export class TemplateLabelsComponent {
 Display labels only for specific values:
 
 ```typescript
-marker = {
-  dataLabel: {
+dataLabel = {
     visible: true,
     format: '{value}',
     // Only show labels for values > 50
     textMappingName: 'category'
-  }
 };
 ```
 
@@ -253,10 +359,8 @@ data = [
   { month: 'Mar', sales: 45, showLabel: true }
 ];
 
-marker = {
-  dataLabel: {
+dataLabel = {
     visible: true
-  }
 };
 ```
 
@@ -272,7 +376,7 @@ marker = {
           xName="month" 
           yName="sales" 
           type="Column"
-          [marker]="marker">
+          [dataLabel]="dataLabel">
         </e-chart3d-series>
       </e-chart3d-series-collection>
     </ejs-chart3d>
@@ -290,13 +394,11 @@ export class MinMaxLabelsComponent {
     valueType: 'Category'
   }
 
-  marker = {
-    dataLabel: {
+  dataLabel = {
       visible: true,
       format: '{value}',
       name: 'sales'
     }
-  };
 }
 ```
 
@@ -305,8 +407,7 @@ export class MinMaxLabelsComponent {
 ### Font and Color
 
 ```typescript
-marker = {
-  dataLabel: {
+dataLabel = {
     visible: true,
     font: {
       fontFamily: 'Arial',
@@ -315,15 +416,13 @@ marker = {
       size: '14px',
       color: '#0066cc'
     }
-  }
 };
 ```
 
 ### Background and Border
 
 ```typescript
-marker = {
-  dataLabel: {
+dataLabel = {
     visible: true,
     border: {
       color: '#999',
@@ -331,7 +430,6 @@ marker = {
     },
     fill: '#fff9e6',
     opacity: 0.8
-  }
 };
 ```
 
@@ -342,12 +440,10 @@ marker = {
 For bar and column charts showing quantities:
 
 ```typescript
-marker = {
-  dataLabel: {
+dataLabel = {
     visible: true,
     position: 'Top',
     format: '{value}'
-  }
 };
 ```
 
@@ -356,13 +452,11 @@ marker = {
 For financial data:
 
 ```typescript
-marker = {
-  dataLabel: {
+dataLabel = {
     visible: true,
     position: 'Top',
     format: '${value}',
     font: { size: '12px' }
-  }
 };
 ```
 
@@ -371,12 +465,10 @@ marker = {
 For composition charts:
 
 ```typescript
-marker = {
-  dataLabel: {
+dataLabel = {
     visible: true,
     position: 'Middle',
     format: '{value}%'
-  }
 };
 ```
 
@@ -385,12 +477,10 @@ marker = {
 Show both category and value:
 
 ```typescript
-marker = {
-  dataLabel: {
+dataLabel = {
     visible: true,
     format: '${x}: ${value}',
     position: 'Top'
-  }
 };
 ```
 

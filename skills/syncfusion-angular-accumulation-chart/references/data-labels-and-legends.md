@@ -22,6 +22,7 @@ This guide explains how to use **data labels** and **legends** in the **Syncfusi
 - [Legend Customization](#legend-customization)
 - [Legend Events](#legend-events)
 - [Combining Labels and Legends](#combining-labels-and-legends)
+- [Smart Labels](#smart-labels) (includes [Smart placement of outside labels](#smart-placement-of-outside-labels))
 - [Key Takeaways](#key-takeaways)
 - [API Reference Summary](#api-reference-summary)
 
@@ -176,7 +177,7 @@ Outside labels are useful when you want clearer labeling for crowded pie or doug
 
 ### Smart Labels
 
-`enableSmartLabels` is a chart-level property that arranges labels to avoid overlap. 
+`enableSmartLabels` is a chart-level property (default `true`) that arranges labels to avoid overlap. For the full outside-label placement rules, see [Smart placement of outside labels](#smart-placement-of-outside-labels).
 
 ```typescript
 @Component({
@@ -1010,7 +1011,7 @@ export class ProductPerformanceComponent {
 
 ## Smart Labels
 
-Smart labels automatically arrange Outside data labels so they do not overlap each other. This is especially useful for pie/doughnut charts with many segments where labels would otherwise collide.
+Smart labels automatically arrange Outside data labels so they do not overlap each other. `enableSmartLabels` is `true` by default. This is especially useful for pie/doughnut charts with many segments where labels would otherwise collide.
 
 ### ⚠️ CRITICAL: `enableSmartLabels` belongs on `<ejs-accumulationchart>`, NOT on `<e-accumulation-series>`
 
@@ -1098,6 +1099,139 @@ export class AppComponent {
 | `[legendSettings]` | `<ejs-accumulationchart>` | `Object` | Chart-level legend config |
 | `[tooltip]` | `<ejs-accumulationchart>` | `Object` | Chart-level tooltip config |
 
+### Smart placement of outside labels
+
+In EJ2 36.1.1 the placement of outside labels changed. No new property was added; existing properties behave differently.
+
+#### When it applies
+
+All of these must be true:
+- `enableSmartLabels` is `true` (the default).
+- `series.type` is `'Pie'`. A doughnut is a Pie with `innerRadius`.
+- `dataLabel.visible` is `true`.
+- `dataLabel.position` is `'Outside'`.
+- `series.radius` is a percentage or pixel value, not a data-field name.
+
+Required services: `PieSeriesService` and `AccumulationDataLabelService`.
+
+#### Behaviour
+
+1. Labels and connectors stay inside the plot area computed after the title, subtitle and legend are laid out. They never cover the title, subtitle (multi-line, any `titleStyle.textAlignment`) or legend, and a connector never crosses them. This still holds after a legend toggle or a resize.
+2. When the series `radius` is below 80%, `titleStyle.position` is `Top` and there is no `subTitle`, the title is drawn next to the pie. Only labels that touch the title move.
+3. A label first tries the slot just below the previous label on the same side. Then it searches up and down near its slice, at most max(2 × label height, pie radius) away. If nothing fits, the label is hidden instead of drawing a very long connector. Connector length is capped at about pie radius + connector length + label height.
+4. A connector does not touch another label, another connector, or the 12 px gap between a connector end and its label, and does not pass through the pie.
+5. Labels near the top or bottom apex (within 30% of the radius from the vertical centre) may flip to the opposite side when a neighbour has no room. A label hidden in the first pass is retried on the opposite side.
+6. A `dataLabel.template` label that overlaps nothing keeps its position. Its connector ends at the label edge.
+7. A moved label is fitted to the available space. `textWrap: 'Wrap'` or `'AnyWhere'` wraps the text. `textWrap: 'Normal'` with `textOverflow: 'Ellipsis'` (the default) trims with `...`. `textOverflow: 'Clip'` cuts the text. A label with no readable text left is hidden. With `textWrap` set to `'Wrap'`/`'AnyWhere'` or `maxWidth` set, every label is measured again at its final position. `maxWidth` (default `null`) is an upper bound on label width.
+8. With more than 30 points the search uses bigger steps for performance.
+
+#### Not affected
+
+- Funnel and Pyramid series
+- `dataLabel.position: 'Inside'`
+- `enableSmartLabels: false`
+- Pie with `radius` mapped to a data field
+
+#### Defaults
+
+| Property | Default |
+|---|---|
+| `enableSmartLabels` | `true` |
+| `dataLabel.visible` | `false` |
+| `dataLabel.position` | `'Inside'` |
+| `dataLabel.textWrap` | `'Normal'` |
+| `dataLabel.textOverflow` | `'Ellipsis'` |
+| `dataLabel.maxWidth` | `null` |
+| `dataLabel.connectorStyle` | `{ type: 'Line', length: null }` (drawn as 4%) |
+| `series.radius` | `null` (drawn as `'80%'`) |
+
+#### Backward compatibility
+
+There is no API change, but label positions can differ from older versions, and some labels that were drawn with very long connectors are now hidden. If labels are hidden, do not turn off smart labels. Instead:
+- Increase the chart size.
+- Reduce the series `radius`.
+- Use `textWrap: 'Wrap'` with `maxWidth`.
+- Reduce the number of slices with the legend or `groupTo`.
+
+#### Complete sample
+
+```typescript
+import { Component } from '@angular/core';
+import {
+  AccumulationChartModule,
+  PieSeriesService,
+  AccumulationDataLabelService
+} from '@syncfusion/ej2-angular-charts';
+
+@Component({
+  standalone: true,
+  selector: 'app-root',
+  imports: [AccumulationChartModule],
+  providers: [PieSeriesService, AccumulationDataLabelService],
+  template: `
+    <ejs-accumulationchart id="chart-container" title="Browser Share" [enableSmartLabels]="true">
+      <e-accumulation-series-collection>
+        <e-accumulation-series
+          [dataSource]="data"
+          xName="x"
+          yName="y"
+          type="Pie"
+          innerRadius="50%"
+          [dataLabel]="dataLabel">
+        </e-accumulation-series>
+      </e-accumulation-series-collection>
+    </ejs-accumulationchart>
+  `
+})
+export class AppComponent {
+  public data: Object[] = [
+    { x: 'Chrome', y: 62, text: 'Chrome: 62%' },
+    { x: 'Safari', y: 21, text: 'Safari: 21%' },
+    { x: 'Edge', y: 11, text: 'Edge: 11%' },
+    { x: 'Firefox', y: 4, text: 'Firefox: 4%' },
+    { x: 'Opera', y: 2, text: 'Opera: 2%' }
+  ];
+
+  public dataLabel: Object = {
+    visible: true,
+    position: 'Outside',
+    name: 'text',
+    connectorStyle: { type: 'Line', length: '20px' }
+  };
+}
+```
+
+Expected result: all five labels are outside the doughnut, none covers the title, no labels overlap, and all labels are inside the chart.
+
+#### Tuning and disabling
+
+Tune long labels by letting them wrap within a width limit:
+
+```typescript
+public dataLabel: Object = {
+  visible: true,
+  position: 'Outside',
+  name: 'text',
+  textWrap: 'Wrap',
+  maxWidth: 80,
+  connectorStyle: { type: 'Line', length: '20px' }
+};
+```
+
+Other options: set `textOverflow: 'Clip'` to cut instead of trimming with `...`, or set a smaller `radius` (for example `radius="70%"`) to leave more room for labels.
+
+To turn smart placement off (labels may then overlap each other), set it on the chart, not the series:
+
+```html
+<ejs-accumulationchart [enableSmartLabels]="false"></ejs-accumulationchart>
+```
+
+#### API links
+
+- [enableSmartLabels](https://ej2.syncfusion.com/angular/documentation/api/accumulation-chart/accumulationChartModel/#enablesmartlabels)
+- [AccumulationSeriesModel dataLabel](https://ej2.syncfusion.com/angular/documentation/api/accumulation-chart/accumulationSeriesModel/#datalabel)
+- [AccumulationDataLabelSettingsModel](https://ej2.syncfusion.com/angular/documentation/api/accumulation-chart/accumulationDataLabelSettingsModel/) (`position`, `textWrap`, `textOverflow`, `maxWidth`, `template`, `connectorStyle`)
+
 ---
 
 ## Key Takeaways
@@ -1152,4 +1286,4 @@ export class AppComponent {
 | `legendRender` | Fires before legend renders | [legendRender](https://ej2.syncfusion.com/angular/documentation/api/accumulation-chart/index-default#legendrender) |
 | `legendClick` | Fires on legend click | [legendClick](https://ej2.syncfusion.com/angular/documentation/api/accumulation-chart/index-default#legendclick) |
 
-**For complete API documentation, see:** [api-reference.md](references/api-reference.md)
+**For complete API documentation, see:** [api-reference.md](api-reference.md)

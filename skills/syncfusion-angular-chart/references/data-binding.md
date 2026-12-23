@@ -975,11 +975,13 @@ export class AppComponent implements OnInit {
 }
 ```
 
-**Empty Point Modes:**
+**Empty Point Modes (`mode`, for empty y-values):**
 - `Gap` - Leave blank space (default)
 - `Zero` - Treat as zero value
 - `Average` - Calculate average of adjacent points
-- `Drop` - Remove from series entirely
+- `Drop` - Hide the point without joining its neighbours; on a Category axis the category is removed when every visible `Drop` series is empty there
+
+For null **x**-values on a Category axis, use `xValueMode` (`EmptyXValueMode`, default `'Gap'`; values `'Gap'`, `'Drop'`, `'Show'`) and `xValueText` (`string`, default `''`, used only with `'Show'`). See [empty-points.md](empty-points.md).
 
 ## Offline Mode
 
@@ -1245,7 +1247,8 @@ public remoteData: DataManager = new DataManager({
 **Issue:** Empty points not rendered as expected
 **Solutions:**
 - Ensure values are exactly `null` or `undefined`
-- Check `emptyPointSettings.mode` configuration
+- Check `emptyPointSettings.mode` configuration (empty y-values)
+- For null x-values, check `emptyPointSettings.xValueMode` and that `primaryXAxis.valueType` is `'Category'` (see [empty-points.md](empty-points.md))
 - Verify series type supports empty points
 
 ## Advanced Scenarios

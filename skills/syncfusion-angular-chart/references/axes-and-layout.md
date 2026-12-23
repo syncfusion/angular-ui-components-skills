@@ -35,6 +35,22 @@ For continuous numerical data (default type).
 - [interval](https://ej2.syncfusion.com/angular/documentation/api/chart/axis#interval) (number, default: null) - Label interval spacing
 - [rangePadding](https://ej2.syncfusion.com/angular/documentation/api/chart/axis#rangePadding) - [ChartRangePadding](https://ej2.syncfusion.com/angular/documentation/api/chart/chartRangePadding) enum (None, Normal, Additional, Round, Auto)
 - [desiredIntervals](https://ej2.syncfusion.com/angular/documentation/api/chart/axis#desiredIntervals) (number, default: null) - Desired number of intervals
+- `allowDecimals` (`boolean`, default: `true`) - Applies only to numeric (`Double`) axes. `true` allows decimal intervals and labels when required; `false` displays only whole-number intervals and labels.
+
+#### Decimal Intervals and Labels (`allowDecimals`)
+
+Use `allowDecimals` on numeric (`Double`) axes to control whether decimal intervals and labels are rendered:
+
+- `true` (default): Allows decimal intervals and labels when required.
+- `false`: Displays only whole-number intervals and labels.
+
+```typescript
+this.primaryYAxis = {
+    valueType: 'Double',
+    allowDecimals: false,
+    title: 'Value'
+};
+```
 
 ```typescript
 import { ChartModule } from '@syncfusion/ej2-angular-charts'

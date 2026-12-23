@@ -399,7 +399,7 @@ export class MotionComponent implements OnInit {
           xName="x" 
           yName="y" 
           type="Column"
-          [marker]="marker">
+          [dataLabel]="dataLabel">
         </e-chart3d-series>
       </e-chart3d-series-collection>
     </ejs-chart3d>
@@ -412,14 +412,12 @@ export class AccessibleLabelsComponent {
     valueType: 'Category'
   }
 
-  marker = {
-    dataLabel: {
+  dataLabel = {
       visible: true,
       font: {
         size: '14px',  // Min 12px
         color: '#333'  // High contrast
       }
-    }
   };
 }
 ```

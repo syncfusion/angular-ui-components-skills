@@ -101,6 +101,16 @@ Stock Chart is built on Syncfusion's Chart component with specialized features:
 - Trend lines and annotations
 - Performance optimization for large datasets
 
+### Live Stock Chart (addPoint & setData)
+
+> **Heads up**: When loading historical data, use `series.setData()` in the chart's `onChartLoaded()` event, not by re-assigning the template binding. Angular's one-way `[dataSource]` binding doesn't re-evaluate from inside event handlers. Also note: `setData()` skips Angular's change-detection cycle (so it's cheaper than re-binding `[dataSource]`), but it still walks the entire array and triggers a full re-render — so the win is avoiding the property-setter overhead, not algorithmic efficiency. It's O(n), not O(1).
+📄 **Read:** [references/live-stockchart.md](references/live-stockchart.md)
+- Real-time tick streaming pattern for OHLC candles
+- Using `series.addPoint()` to append a new candle
+- Using `series.setData()` to update the in-progress candle
+- Lifecycle wiring (`loaded` to start, `destroy` to stop)
+- Animation tuning and cleanup best practices
+
 ## Quick Start
 
 ### Minimal Stock Chart Setup
@@ -199,6 +209,111 @@ Enable detailed value inspection on hover.
 
 **When:** Users need precise value inspection  
 **Why:** Reduces cognitive load, enables data discovery
+
+### Pattern 5: Live Stock Chart with addPoint and setData
+Stream OHLC ticks into the chart. Use `addPoint` to append a new one-minute candle
+and `setData` to refresh the current in-progress candle. Start the tick in the
+`loaded` event and stop it in `ngOnDestroy` / the chart's `destroy` event.
+
+```typescript
+import { Component, ViewChild, OnDestroy, OnInit } from '@angular/core';
+import { StockChartComponent, StockChartSeries, StockChartAllModule } from '@syncfusion/ej2-angular-charts';
+
+@Component({
+  selector: 'app-live-stock',
+  standalone: true,
+  imports: [StockChartAllModule],
+  providers: [CandleSeriesService, DateTimeService, LastValueLabelService],
+  template: `
+    <ejs-stockchart #stock id="live-stock"
+      [primaryXAxis]='primaryXAxis' [primaryYAxis]='primaryYAxis'
+      [periods]='periods' (loaded)='startLiveFeed()' (destroyed)='stopLiveFeed()'>
+      <e-stockchart-series-collection>
+        <e-stockchart-series [dataSource]='stockData' type='Candle'
+          xName='x' open='open' high='high' low='low' close='close' volume='volume'>
+        </e-stockchart-series>
+      </e-stockchart-series-collection>
+    </ejs-stockchart>
+  `,
+})
+export class LiveStockComponent implements OnDestroy {
+  @ViewChild('stock') public stock?: StockChartComponent;
+  public stockData: any[] = [/* initial history */];
+  public primaryXAxis: any = { valueType: 'DateTime' };
+  public primaryYAxis: any = {};
+  public periods: any[] = [
+    { text: '1h', interval: 1, intervalType: 'Hours', selected: true },
+    { text: 'All' },
+  ];
+
+  private socket?: WebSocket;
+  private ticksPerCandle = 10;
+  private tickIndex = 0;
+
+  startLiveFeed(): void {
+    this.stopLiveFeed();
+    this.tickIndex = 0;
+
+    // Open a WebSocket to the live feed. Replace URL + message handling
+    // with your provider's API (Finnhub, Alpaca, Binance, etc.).
+    this.socket = new WebSocket('wss://stream.example.com/v1/prices/AAPL');
+    this.socket.onmessage = (event) => {
+      const tick = JSON.parse(event.data) as { price: number; ts: number };
+      this.applyTick(tick.price, new Date(tick.ts));
+    };
+    this.socket.onerror = (err) => console.error('Live feed error', err);
+  }
+
+  stopLiveFeed(): void {
+    // Safety cleanup from destroyed event
+    if (this.socket && this.socket.readyState <= WebSocket.OPEN) {
+      this.socket.close();
+    }
+    this.socket = undefined;
+  }
+
+  ngOnDestroy(): void {
+    // Safety net: prevents memory leaks from lingering sockets/intervals
+    this.stopLiveFeed();
+  }
+
+  private applyTick(price: number, ts: Date): void {
+    const series = this.stock?.series?.[0] as StockChartSeries | undefined;
+    if (!series) { return; }
+    const isNewCandle = this.tickIndex > 0 && this.tickIndex % this.ticksPerCandle === 0;
+
+    if (isNewCandle) {
+      const next = this.buildNewCandle(this.stockData[this.stockData.length - 1], ts);
+      this.stockData.push(next);
+      // Append a brand-new candle with 100ms animation duration for smooth visual feedback
+      series.addPoint(next, 100);
+    } else {
+      this.updateLastCandle(this.stockData[this.stockData.length - 1], price);
+      // Update the in-progress candle with 0ms animation (instant refresh, no flicker).
+      // setData skips Angular's change-detection cycle but is still O(n) — the win is
+      // avoiding the [dataSource] property-setter overhead, not algorithmic speedup.
+      series.setData(this.stockData, 0);
+    }
+    this.tickIndex++;
+  }
+
+  private buildNewCandle(prev: any, ts: Date): any {
+    // One candle-period later, opens at prev.close
+    return { x: ts, open: prev.close, high: prev.close, low: prev.close, close: prev.close, volume: 0 };
+  }
+
+  private updateLastCandle(prev: any, price: number): void {
+    // New high/low/close on the same x; volume accumulates
+    prev.high = Math.max(prev.high, price);
+    prev.low = Math.min(prev.low, price);
+    prev.close = price;
+    prev.volume = (prev.volume ?? 0) + 1;
+  }
+}
+```
+
+**When:** Streaming WebSocket / polling-API feeds, real-time price dashboards, crypto tickers  
+**Why:** `addPoint` / `setData` only touch the affected data — far cheaper than re-binding `[dataSource]` on every tick because they skip Angular's change-detection cycle. (They are still O(n), not O(1) — the win is avoiding the property-setter overhead, not algorithmic speedup.) See [references/live-stockchart.md](references/live-stockchart.md) for the full implementation, lifecycle wiring, animation tuning, and a class-API variant.
 
 ## Key Props
 

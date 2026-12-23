@@ -132,6 +132,17 @@ When you need to:
 - Configure chart title, subtitle, and dimensions
 - Set chart margins and padding
 
+### Axis Break
+
+📄 **Read:** [references/axis-break.md](references/axis-break.md)
+
+When you need to:
+- Hide an unused or large empty axis range with `breaks`
+- Configure `enable`, `start`, `end`, and `gap`
+- Style break lines with `lineType`, `amplitude`, and `frequency`
+- Customize the gap with `fill`, `opacity`, and `border`
+- Repeat breaks with `isRepeat`, `repeatEvery`, and `repeatUntil`
+
 ### Interactive Features
 
 📄 **Read:** [references/interactive-features.md](references/interactive-features.md)
@@ -177,6 +188,16 @@ When you need to:
 - Map data fields to chart properties
 - Optimize performance for large datasets
 - Handle asynchronous data loading
+
+### Empty Points
+
+📄 **Read:** [references/empty-points.md](references/empty-points.md)
+
+When you need to:
+- Handle null or undefined y-values with `emptyPointSettings.mode` (`Gap`, `Zero`, `Drop`, `Average`)
+- Handle null or undefined x-values on a Category axis with `xValueMode` (`Gap`, `Drop`, `Show`) and `xValueText`
+- Remove empty categories from a Category axis with `mode: 'Drop'`
+- Change empty point settings at runtime
 
 ### Customization
 

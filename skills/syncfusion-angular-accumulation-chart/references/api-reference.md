@@ -33,7 +33,7 @@ The main chart component that renders accumulation visualizations.
 | `theme` | Property | Built-in theme selection | [theme](https://ej2.syncfusion.com/angular/documentation/api/accumulation-chart/accumulationChart#theme) |
 | `width` | Property | Chart width | [width](https://ej2.syncfusion.com/angular/documentation/api/accumulation-chart/accumulationChart#width) |
 | `height` | Property | Chart height | [height](https://ej2.syncfusion.com/angular/documentation/api/accumulation-chart/accumulationChart#height) |
-| `enableSmartLabels` | Property | Automatic label arrangement | [enableSmartLabels](https://ej2.syncfusion.com/angular/documentation/api/accumulation-chart/accumulationChart#enablesmartlabels) |
+| `enableSmartLabels` | Property | Automatic label arrangement (default `true`; see [Smart placement of outside labels](data-labels-and-legends.md#smart-placement-of-outside-labels)) | [enableSmartLabels](https://ej2.syncfusion.com/angular/documentation/api/accumulation-chart/accumulationChart#enablesmartlabels) |
 | `enableAnimation` | Property | Enable series animation | [enableAnimation](https://ej2.syncfusion.com/angular/documentation/api/accumulation-chart/accumulationChart#enableanimation) |
 | `legendSettings` | Property | Legend configuration | [legendSettings](https://ej2.syncfusion.com/angular/documentation/api/accumulation-chart/accumulationChart#legendsettings) |
 | `tooltip` | Property | Tooltip configuration | [tooltip](https://ej2.syncfusion.com/angular/documentation/api/accumulation-chart/accumulationChart#tooltip) |
@@ -104,7 +104,7 @@ Configuration for data labels on accumulation points.
 | `visible` | Property | Show/hide data labels | [visible](https://ej2.syncfusion.com/angular/documentation/api/accumulation-chart/accumulationDataLabelSettings#visible) |
 | `name` | Property | Data field for label text | [name](https://ej2.syncfusion.com/angular/documentation/api/accumulation-chart/accumulationDataLabelSettings#name) |
 | `position` | Property | Label position (Inside/Outside) | [position](https://ej2.syncfusion.com/angular/documentation/api/accumulation-chart/accumulationDataLabelSettings#position) |
-| `connectorStyle` | Property | Connector line styling | [connectorStyle](https://ej2.syncfusion.com/angular/documentation/api/accumulation-chart/accumulationDataLabelSettings#connectorstyle) |
+| `connectorStyle` | Property | Connector line styling (default `{ type: 'Line', length: null }`, drawn as 4%) | [connectorStyle](https://ej2.syncfusion.com/angular/documentation/api/accumulation-chart/accumulationDataLabelSettings#connectorstyle) |
 | `template` | Property | Custom label template | [template](https://ej2.syncfusion.com/angular/documentation/api/accumulation-chart/accumulationDataLabelSettings#template) |
 | `font` | Property | Label font settings | [font](https://ej2.syncfusion.com/angular/documentation/api/accumulation-chart/accumulationDataLabelSettings#font) |
 | `fill` | Property | Label background color | [fill](https://ej2.syncfusion.com/angular/documentation/api/accumulation-chart/accumulationDataLabelSettings#fill) |
@@ -113,7 +113,7 @@ Configuration for data labels on accumulation points.
 | `ry` | Property | Label border radius Y | [ry](https://ej2.syncfusion.com/angular/documentation/api/accumulation-chart/accumulationDataLabelSettings#ry) |
 | `angle` | Property | Label rotation angle | [angle](https://ej2.syncfusion.com/angular/documentation/api/accumulation-chart/accumulationDataLabelSettings#angle) |
 | `enableRotation` | Property | Enable smart rotation | [enableRotation](https://ej2.syncfusion.com/angular/documentation/api/accumulation-chart/accumulationDataLabelSettings#enablerotation) |
-| `maxWidth` | Property | Maximum label width | [maxWidth](https://ej2.syncfusion.com/angular/documentation/api/accumulation-chart/accumulationDataLabelSettings#maxwidth) |
+| `maxWidth` | Property | Maximum label width (default `null`; upper bound used when outside labels are fitted) | [maxWidth](https://ej2.syncfusion.com/angular/documentation/api/accumulation-chart/accumulationDataLabelSettings#maxwidth) |
 
 ---
 
