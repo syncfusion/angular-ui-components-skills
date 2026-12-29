@@ -1,16 +1,15 @@
 # Smart Labels Reference
 
-This reference covers the Smart Labels settings for the Angular Chart. Use it with the main skill file.
+This reference covers the Smart Labels settings for the Angular Chart.
 
 ## Enable Smart Labels
 
-Smart Labels need two settings: the chart-level switch and a series-level action. The series data label is `marker.dataLabel`. The `dataLabel` property belongs to `MarkerSettings`, and the series exposes it as `marker`.
+Set `enableSmartLabels` on the chart and make the series data labels visible. The series data label is `marker.dataLabel`. The `dataLabel` property belongs to `MarkerSettings`, and the series exposes it as `marker`.
 
 ```typescript
 public marker: Object = {
   dataLabel: {
-    visible: true,
-    labelIntersectAction: 'RelocateVertically'
+    visible: true
   }
 };
 ```
@@ -25,17 +24,34 @@ public marker: Object = {
 
 `enableSmartLabels` is `false` by default. Set it to `true` for the labels to avoid collisions.
 
+## How Relocation Works
+
+The series type decides which setting relocates its labels.
+
+| Series | Setting that relocates labels | Result |
+|--------|-------------------------------|--------|
+| `StackingColumn`, `StackingColumn100`, `StackingBar`, `StackingBar100` | `labelIntersectAction` set to `RelocateVertically` or `RelocateHorizontally`. `enableSmartLabels` is not required. | Overlapping labels move in the chosen direction. |
+| Other cartesian series | `enableSmartLabels` set to `true` on the chart. | The chart searches for a free position around the point, whatever the `labelIntersectAction` value. |
+
+- On the four stacking types, `enableSmartLabels: true` also relocates overlapping labels. They move horizontally unless `labelIntersectAction` is `RelocateVertically`.
+- On other series, `RelocateVertically` and `RelocateHorizontally` do not move labels unless `enableSmartLabels` is `true`.
+- `enableSmartLabels` requires version 35.2.12 or later. Relocation on the stacking types requires 35.1.37 or later.
+
 ## Label Intersect Actions
 
 | Action | Effect |
 |--------|--------|
-| `None` | No collision handling. Labels can overlap. This is the default. |
-| `Hide` | A colliding label is not drawn. |
-| `Trim` | A colliding label is shortened to fit. |
-| `RelocateVertically` | A colliding label moves up or down to a free position. |
-| `RelocateHorizontally` | A colliding label moves left or right to a free position. |
+| `None` | Overlapping labels are all drawn. |
+| `Hide` | Default. A label that overlaps another label is not drawn. |
+| `Rotate90` | Overlapping labels are rotated by 90 degrees. |
+| `RelocateVertically` | Moves overlapping labels up or down on the stacking column and bar types. |
+| `RelocateHorizontally` | Moves overlapping labels left or right on the stacking column and bar types. |
+
+When `enableSmartLabels` is `true`, every other cartesian series uses the [placement rules](#placement-rules) instead of this value.
 
 ## Placement Rules
+
+These rules apply to series other than the four stacking types when `enableSmartLabels` is `true`.
 
 1. A label keeps its default position when that position is free.
 2. Otherwise the chart searches the positions Top, Bottom, Left, Right, Outer and Inner. Each search step uses a larger offset.
@@ -82,17 +98,16 @@ For `RangeArea`, `SplineRangeArea`, `RangeStepArea` and `RangeColumn`:
 - The lower label is placed below the range.
 - On an inverted axis, these sides swap.
 
-## Excluded Series and Modes
+## Stacking, Polar and Accumulation Charts
 
-- `StackingColumn`, `StackingColumn100`, `StackingBar` and `StackingBar100` keep the regular stacking path. Smart Labels do not apply to them.
-- PolarRadar charts do not use Smart Labels.
+- `StackingColumn`, `StackingColumn100`, `StackingBar`, `StackingBar100`: use `labelIntersectAction` to relocate their labels. See [How Relocation Works](#how-relocation-works).
+- PolarRadar charts do not relocate labels.
 - Accumulation charts (pie, funnel, pyramid) have their own `enableSmartLabels`, which defaults to `true`. Read the accumulation chart skill for those settings.
 
 ## Interaction and Dynamic Data
 
 - In Point and Cluster selection modes, highlight and selection apply to Smart Labels that have shapes.
 - `addPoint`, `removePoint` and `setData` re-place pending labels after the redraw. No extra call is needed for the label placement.
-- The Angular way to call these methods on a series is unverified in this repository. Check the `syncfusion-angular-chart` skill's live data section before you write that code.
 
 ## Example: Relocated Labels with Connector Lines
 
@@ -145,8 +160,3 @@ export class SmartLabelDemoComponent {
   ];
 }
 ```
-
-## Unverified Items
-
-- The Angular wrapper binding for `[enableSmartLabels]` and `[marker]` follows the pattern used in the chart skill. Confirm it against the installed wrapper version.
-- The `marker` input on `<e-series>` as the carrier of `dataLabel` is taken from the source path (`Series.marker`, then `MarkerSettings.dataLabel`). Confirm the Angular binding in the installed wrapper.

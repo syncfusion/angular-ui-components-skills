@@ -1,6 +1,6 @@
 ---
 name: syncfusion-angular-chart
-description: Implement Syncfusion Angular Chart component for professional data visualization. Use this when creating or customizing charts such as line, bar, column, area, pie, financial (candlestick, OHLC), scatter, bubble, or stock charts. Supports axes configuration, series binding, legends, tooltips, zooming, real-time updates, technical indicators, themes, export, and accessibility features.
+description: Implement Syncfusion Angular Chart component for professional data visualization. Use this when creating or customizing charts such as line, bar, column, area, pie, financial (candlestick, OHLC), scatter, bubble, or stock charts. Supports axes configuration, series binding, legends, tooltips, zooming, real-time updates, technical indicators, themes, export, accessibility, and WebGL GPU-accelerated rendering for large datasets. Also use for overlapping data labels, Smart Labels, or label relocation.
 metadata:
   author: "Syncfusion Inc"
   version: "36.1.28"
@@ -26,6 +26,7 @@ Use this skill when you need to:
 - **AI Agent Integration:** Enable WebMCP so browser model contexts and AI agents can inspect and operate the Chart through registered tools
 - **Custom Visualizations:** Combine multiple series types, axes, or create complex layouts
 - **Accessible Charts:** Implement WCAG-compliant charts with keyboard navigation and screen reader support
+- **WebGL GPU Acceleration:** Render large datasets efficiently using WebGL Boost for about 30 cartesian series types, including Line, Area, Scatter, Column, Bar, and Candle.
 
 ## Component Overview
 
@@ -40,6 +41,7 @@ The Syncfusion Angular Chart is a feature-rich data visualization component with
 - **Customization:** Themes, CSS styling, color palettes, responsive design, animations
 - **Export & Print:** Export to PDF, SVG, PNG, JPEG, CSV, XLSX formats
 - **Accessibility:** WCAG compliance, keyboard navigation, ARIA attributes, internationalization, RTL support
+- **WebGL Boost Rendering:** GPU-accelerated rendering for about 30 cartesian series types, including Line, Area, Scatter, Column, Bar, and Candle, enabling efficient visualization of millions of data points.
 
 ## Quality Standards for This Skill
 
@@ -117,6 +119,18 @@ When you need to:
 - Highlight specific ranges with striplines
 - Apply gradient fills to series
 
+### Smart Labels
+
+📄 **Read:** [references/smart-labels.md](references/smart-labels.md)
+
+When you need to:
+- Enable Smart Labels using `enableSmartLabels` and `marker.dataLabel`.
+- Prevent label overlapping using `labelIntersectAction`.
+- Relocate overlapping labels vertically or horizontally.
+- Customize label backgrounds, borders, connector lines, and pointer shapes.
+- Configure Smart Labels for supported chart series and dynamic data updates.
+- Choose between `enableSmartLabels` and `labelIntersectAction` for stacking and other series.
+
 ### Axes and Layout
 
 📄 **Read:** [references/axes-and-layout.md](references/axes-and-layout.md)
@@ -142,6 +156,19 @@ When you need to:
 - Style break lines with `lineType`, `amplitude`, and `frequency`
 - Customize the gap with `fill`, `opacity`, and `border`
 - Repeat breaks with `isRepeat`, `repeatEvery`, and `repeatUntil`
+
+### WebGL Boost Rendering
+
+📄 **Read:** references/webgl-boost.md
+
+When you need to:
+- Enable WebGL GPU-accelerated rendering in Angular Charts.
+- Configure `boostSettings` for large datasets.
+- Register the required `BoostService` in Angular providers.
+- Configure `boostThreshold` to control GPU rendering.
+- Use typed arrays for efficient large-data processing.
+- Improve rendering performance for millions of data points.
+- Handle WebGL browser compatibility and rendering fallback.
 
 ### Interactive Features
 

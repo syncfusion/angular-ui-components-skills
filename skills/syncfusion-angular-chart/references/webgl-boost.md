@@ -1,14 +1,14 @@
 # WebGL Boost Reference
 
-This reference covers the WebGL Boost settings for the Angular Chart. Use it with the main skill file.
+This reference covers the WebGL Boost settings for the Angular Chart.
 
-> **Pending wrapper support.** The boost properties and events are in the chart source but not in `api.json`. Check the installed Angular wrapper before you use them.
+> WebGL Boost requires version 36.1.28 or later of `@syncfusion/ej2-angular-charts`.
 
 ## Enabling Boost
 
 Boost has three parts. All three are needed.
 
-1. Inject the `Boost` module with the chart. The source exports the `Boost` class. The Angular injection form is unverified in this repository. Check the installed `@syncfusion/ej2-angular-charts` package for the exported name.
+1. Add `BoostService` from `@syncfusion/ej2-angular-charts` to the component `providers`.
 2. Set `boostSettings.enable` to `true`.
 3. Use a boostable series with at least `boostThreshold` points.
 
@@ -63,6 +63,33 @@ Line, StepLine, Spline, Scatter, Column, Bar, Area, StepArea, SplineArea, RangeC
 - Y-axes that are not Double
 - Some drag and error-bar cases
 
+## Typed Array Data
+
+For large numeric data, bind one object of columns instead of an array of row objects. The chart reads the typed arrays directly, so no object is created for each point.
+
+```typescript
+public data: Object = this.createData(1000000);
+
+private createData(count: number): Object {
+  const x = new Float64Array(count);
+  const y = new Float64Array(count);
+  for (let i = 0; i < count; i++) {
+    x[i] = i;
+    y[i] = Math.sin(i / 500);
+  }
+  return { x, y };
+}
+```
+
+```html
+<e-series [dataSource]="data" xName="x" yName="y" type="Line"></e-series>
+```
+
+- `xName` and `yName` are the names of the columns in the object.
+- Every property of the object must be an array or a typed array. If the lengths differ, the shortest column sets the row count.
+- For a `DateTime` axis, store milliseconds since the epoch.
+- Use `NaN` for an empty value.
+
 ## Events
 
 ### boostStateChanged
@@ -83,7 +110,7 @@ public onBoostStateChanged(args: any): void {
 
 ### boostFallback
 
-Fires when the chart falls back to SVG.
+Fires when the chart falls back to SVG, or when it draws fewer points to stay within the GPU memory budget.
 
 ```typescript
 public onBoostFallback(args: any): void {
@@ -96,13 +123,13 @@ public onBoostFallback(args: any): void {
 | `reason` | One of `NoWebGL`, `ContextLost`, `GPUMemory`. |
 | `message` | A text description of the fallback. |
 
-The chart stays usable after a fallback. It draws the affected series with SVG.
+The chart stays usable in every case. See [Fallback Behaviour](#fallback-behaviour).
 
 ## Fallback Behaviour
 
 - **No WebGL:** The browser has no WebGL support. All series use SVG.
 - **Context lost:** The browser drops the WebGL context. The chart falls back to SVG and stays usable.
-- **GPU memory:** The GPU runs out of memory for the data. The affected series use SVG.
+- **GPU memory:** The data exceeds the GPU memory budget. The chart draws fewer points and stays on WebGL.
 
 ## Interaction and Export
 
@@ -125,15 +152,14 @@ import { Component } from '@angular/core';
 import {
   ChartModule,
   LineSeriesService,
-  CategoryService,
-  DataLabelService
+  BoostService
 } from '@syncfusion/ej2-angular-charts';
 
 @Component({
   selector: 'app-webgl-full',
   standalone: true,
   imports: [ChartModule],
-  providers: [LineSeriesService, CategoryService, DataLabelService],
+  providers: [LineSeriesService, BoostService],
   template: `
     <ejs-chart
       [primaryXAxis]="primaryXAxis"
@@ -173,9 +199,3 @@ export class WebglFullComponent {
   }
 }
 ```
-
-## Unverified Items
-
-- The Angular service name for the `Boost` module is not verified in this repository.
-- The Angular wrapper binding for `[boostSettings]`, `[boostThreshold]`, `(boostStateChanged)` and `(boostFallback)` is not verified. The properties are in the chart source but not in `api.json`.
-- The `GPUMemory` fallback reason is listed in the task brief. The source event interface types only `NoWebGL` and `ContextLost` for `boostFallback`.
